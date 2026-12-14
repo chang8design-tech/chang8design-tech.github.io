@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1e2226">
+<title>機械科教學網站</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23f0a830'/%3E%3Ccircle cx='8' cy='8' r='2.5' fill='%231e2226'/%3E%3C/svg%3E">
+<style>
+  :root { --bg:#1e2226; --card:#2b3035; --line:#41484f; --ink:#e9ecef; --dim:#a5adb5; --acc:#f0a830; }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body { margin: 0; background: radial-gradient(circle at 50% -10%, #343a40, var(--bg) 700px) no-repeat; color: var(--ink);
+         font: 16px/1.6 "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif; min-height: 100vh; }
+  main { max-width: 1080px; margin: 0 auto; padding: 36px 18px 28px; }
+  header { text-align: center; margin-bottom: 30px; }
+  h1 { margin: 0; font-size: 40px; letter-spacing: 5px; color: var(--acc); }
+  header p { margin: 6px 0 0; color: var(--dim); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; }
+  a.card { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+           overflow: hidden; color: var(--ink); text-decoration: none; transition: transform .15s, border-color .15s, box-shadow .15s; }
+  @media (hover: hover) { a.card:hover { transform: translateY(-4px); border-color: var(--acc); box-shadow: 0 10px 26px rgba(0,0,0,.35); } }
+  a.card:active { transform: scale(.985); }
+  .card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; border-bottom: 1px solid var(--line); }
+  .body { padding: 14px 18px 18px; flex: 1; display: flex; flex-direction: column; }
+  .card h2 { margin: 0 0 6px; font-size: 24px; color: var(--acc); }
+  .card p { margin: 0 0 12px; color: var(--dim); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+  .tags span { font-size: 13px; background: #383e44; border: 1px solid var(--line); border-radius: 99px; padding: 1px 10px; color: #ced4da; }
+  .go { margin-top: 14px; font-weight: bold; color: var(--acc); }
+  footer { text-align: center; color: #7b848c; font-size: 13px; margin-top: 34px; }
+  @media (max-width: 600px) { main { padding-top: 24px; } h1 { font-size: 30px; letter-spacing: 3px; } .card h2 { font-size: 21px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>機械科教學網站</h1>
+    <p>點選要使用的教材．電腦、平板、手機都可以用</p>
+  </header>
+
+  <!-- 新增教材：複製一個 <a class="card"> 區塊，改網址、圖片、文字即可 -->
+  <div class="grid">
+    <a class="card" href="https://chang8design-tech.github.io/lathe-sim-web/">
+      <img src="img/lathe.jpg" alt="傳統車床模擬器畫面">
+      <div class="body">
+        <h2>🛠 傳統車床模擬器</h2>
+        <p>3D 車床，轉動大、中、小三個手輪車削工件，照圖面練習並自動評分。</p>
+        <div class="tags"><span>手輪刻度</span><span>背隙</span><span>撞刀警報</span><span>練習評分</span></div>
+        <div class="go">開始使用 ▶</div>
+      </div>
+    </a>
+    <a class="card" href="https://chang8design-tech.github.io/caliper-teaching-web/">
+      <img src="img/caliper.jpg" alt="游標卡尺與附錶卡尺">
+      <div class="body">
+        <h2>📏 卡尺教學</h2>
+        <p>游標卡尺與附錶卡尺：構造、差分原理、讀法步驟、量工件，最後 10 題測驗。</p>
+        <div class="tags"><span>0.05 / 0.02 / 0.01 mm</span><span>互動開尺</span><span>量工件</span><span>測驗排名</span></div>
+        <div class="go">開始使用 ▶</div>
+      </div>
+    </a>
+  </div>
+
+  <footer>更多教材陸續加入</footer>
+</main>
+</body>
+</html>
