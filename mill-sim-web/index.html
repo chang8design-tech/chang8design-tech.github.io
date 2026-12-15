@@ -18,6 +18,7 @@ header small{color:#9fb0c2;font-weight:400}
 button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--btn);color:var(--ink);border-radius:8px;padding:6px 10px;min-height:36px;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 header button{background:#2c3644;color:#fff;border-color:#3a4656}
+header .vol{display:flex;align-items:center;gap:4px;font-size:13px;color:#cfd8e3;flex:none}header .vol input{width:90px;accent-color:var(--acc)}header .vol span{min-width:2em;text-align:right}
 header button.on{background:var(--acc);border-color:var(--acc)}
 button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 button.lock.on{background:#c2410c}
@@ -101,6 +102,7 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px;
  <button data-view="right">右視</button>
  <button id="btnBl" class="on" title="換方向時刻度先空轉">背隙：開</button>
  <button id="btnSnd" class="on" title="主軸轉速聲與切削聲">聲音：開</button>
+ <label class="vol" title="音量">🔊<input id="sndVol" type="range" min="0" max="100" step="5" value="50" aria-label="音量"><span id="sndVolT">50</span></label>
  <button data-learn="tools">選擇刀具</button>
  <button id="btnTheory">理論學習測驗</button>
  <button data-learn="prac">練習模式</button>
@@ -186,7 +188,7 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px;
   <tr><th>練習模式</th><td>上方「練習模式」：選題（銑平面、銑階梯、銑直溝）→ 按「開始」換上毛胚 → 看圖銑削 → 停主軸後用深度規、游標卡尺點工件量測 → 填量測值 → 交件評分（加工尺寸 70、量測 20、安全 10）</td></tr>
   <tr><th>加工面顏色</th><td>銑削過的地方會變成金黃色，沒加工的毛胚是灰色，一眼就能分辨</td></tr>
   <tr><th>正面／左視／右視</th><td>鏡頭在刀尖高度、靠近刀具水平看過去，方便對刀。正面＝站在操作者位置；左視、右視＝從機台左右兩側看</td></tr>
-  <tr><th>聲音</th><td>主軸轉動有馬達聲，轉速越高聲音越高；刀具切到工件會有切削聲。上方「聲音」按鈕可開關（第一次點畫面後才會出聲）</td></tr>
+  <tr><th>聲音</th><td>主軸轉動有馬達聲，轉速越高聲音越高；刀具切到工件會有切削聲。上方「聲音」按鈕可開關，旁邊的 🔊 滑桿調整音量（0–100，會記住設定）（第一次點畫面後才會出聲）</td></tr>
   <tr><th>選擇工件</th><td>先「鬆開」虎鉗（也可以直接點 3D 虎鉗把手切換鬆開／夾緊），再按虎鉗區「選擇工件」可選常用尺寸或自己輸入長、寬、高，按「確定換上」；平行塊會自動墊高，讓工件高出鉗口</td></tr>
  </table>
  <p><button id="btnHelpClose">關閉</button></p>
@@ -1062,10 +1064,11 @@ function pracGrade(){
 }
 
 /* ---------- 聲音：主軸轉速聲＋切削聲 ---------- */
-const SND={on:true,ctx:null,cutT:0};
+const SND={on:true,ctx:null,cutT:0,vol:0.5};
+try{const v=localStorage.getItem('millVol');if(v!==null)SND.vol=+v}catch(e){}
 function sndInit(){
  if(SND.ctx||!SND.on)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
- const c=SND.ctx=new AC();const out=c.createGain();out.gain.value=0.5;out.connect(c.destination);
+ const c=SND.ctx=new AC();const out=c.createGain();out.gain.value=SND.vol;out.connect(c.destination);SND.out=out;
  // 主軸：鋸齒波＋低通，頻率跟轉速
  const o=c.createOscillator();o.type='sawtooth';const o2=c.createOscillator();o2.type='triangle';
  const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=600;
@@ -1090,6 +1093,10 @@ function sndStep(){
 }
 addEventListener('pointerdown',()=>{sndInit();SND.ctx&&SND.ctx.state==='suspended'&&SND.ctx.resume()},true);
 addEventListener('keydown',()=>{sndInit();SND.ctx&&SND.ctx.state==='suspended'&&SND.ctx.resume()},true);
+function setVol(v){SND.vol=Math.max(0,Math.min(1,v));$('#sndVol').value=Math.round(SND.vol*100);$('#sndVolT').textContent=Math.round(SND.vol*100);
+ if(SND.out)SND.out.gain.setTargetAtTime(SND.vol,SND.ctx.currentTime,0.05);try{localStorage.setItem('millVol',SND.vol)}catch(e){}}
+$('#sndVol').oninput=e=>{setVol(e.target.value/100);if(SND.vol>0&&!SND.on)$('#btnSnd').onclick()};
+setVol(SND.vol);
 $('#btnSnd').onclick=()=>{SND.on=!SND.on;$('#btnSnd').textContent='聲音：'+(SND.on?'開':'關');$('#btnSnd').classList.toggle('on',SND.on);if(SND.on)sndInit()};
 
 /* ---------- 迴圈 ---------- */
