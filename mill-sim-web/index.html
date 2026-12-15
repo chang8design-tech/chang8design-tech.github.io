@@ -74,11 +74,18 @@ aside h2:first-child{margin-top:0}
 #help th{white-space:nowrap;width:6.5em}
 kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px;background:var(--btn)}
 @media(max-width:820px){
- body{overflow:auto}
- #app{display:block;height:auto}
- #view{height:52vh}
- aside{border-left:0;border-top:1px solid var(--line)}
- header h1{font-size:15px}
+ html,body{height:100%;overflow:hidden}
+ body{display:flex;flex-direction:column;height:100dvh}
+ header{flex:none;flex-wrap:nowrap;overflow-x:auto;padding:4px 6px;gap:4px;scrollbar-width:none}
+ header::-webkit-scrollbar{display:none}
+ header h1{flex:none;font-size:14px;white-space:nowrap}header h1 small{display:none}
+ header .grow{display:none}
+ header button{flex:none;min-height:32px;padding:4px 8px;font-size:13px}
+ #app{display:flex;flex-direction:column;flex:1;min-height:0;height:auto}
+ #view{flex:0 0 44%;min-height:0}
+ aside{flex:1;min-height:0;overflow-y:auto;border-left:0;border-top:2px solid var(--line);padding-bottom:20px}
+ #learn{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;height:54%;border-radius:12px 12px 0 0;z-index:5}
+ #dro{font-size:12px;padding:4px 8px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -458,12 +465,14 @@ const lvG=el('g',{},lever);
 el('rect',{x:-6,y:-6,width:66,height:12,rx:6,fill:'#1e2226'},lvG);
 el('circle',{cx:62,cy:0,r:11,fill:'#1e2226'},lvG);
 el('circle',{r:8,fill:'#5d6b7a'},lever);
-const lt=el('text',{x:-60,y:62,'font-size':11,fill:'#9aa8b6'},lever);lt.textContent='往下拉 → 刀具下移';
+const lt=el('text',{x:-60,y:62,'font-size':11,fill:'#9aa8b6'},lever);lt.textContent='往下撥 → 刀具下移';
 let ld=null;
-lever.addEventListener('pointerdown',e=>{if(LOCK.q){askQ(true);return}lever.setPointerCapture(e.pointerId);ld=angOf(e,lever);quillHeld=true;$('#qAsk').style.display='none'});
-lever.addEventListener('pointermove',e=>{if(ld==null)return;const a=angOf(e,lever);let d=a-ld;if(d>180)d-=360;if(d<-180)d+=360;ld=a;setQuill(quill+d/100*152)});
+lever.addEventListener('pointerdown',e=>{e.preventDefault();if(LOCK.q){askQ(true);return}lever.setPointerCapture(e.pointerId);ld=[angOf(e,lever),e.clientY];quillHeld=true;$('#qAsk').style.display='none'});
+lever.addEventListener('pointermove',e=>{if(ld==null)return;const a=angOf(e,lever);let d=a-ld[0];if(d>180)d-=360;if(d<-180)d+=360;const dy=e.clientY-ld[1];ld=[a,e.clientY];
+ // 往下撥（上下拖曳）→ 刀具上下，每 1 px 約 0.8 mm
+ setQuill(quill+dy*0.8)});
 const lup=()=>{if(ld==null)return;ld=null;if(quill>0.5)askQ(false);else quillHeld=false};
-function askQ(locked){quillHeld=true;$('#qAskT').textContent=locked?`套筒已鎖緊在 ${quill.toFixed(2)} mm，要放鬆嗎？`:`刀具已下移 ${quill.toFixed(2)} mm，要鎖緊套筒嗎？`;$('#qYes').textContent=locked?'保持鎖緊':'鎖緊';$('#qNo').textContent=locked?'放鬆（刀具回升）':'不鎖緊（回升）';$('#qAsk').style.display='block'}
+function askQ(locked){quillHeld=true;$('#qAskT').textContent=locked?`套筒已鎖緊在 ${quill.toFixed(2)} mm，要放鬆嗎？`:`刀具已下移 ${quill.toFixed(2)} mm，要鎖緊套筒嗎？`;$('#qYes').textContent=locked?'保持鎖緊':'鎖緊';$('#qNo').textContent=locked?'放鬆（刀具回升）':'不鎖緊（回升）';$('#qAsk').style.display='block';$('#qAsk').scrollIntoView({block:'nearest'})}
 $('#qYes').onclick=()=>{LOCK.q=true;quillHeld=false;$('#qAsk').style.display='none';sync();ui()};
 $('#qNo').onclick=()=>{LOCK.q=false;quillHeld=false;$('#qAsk').style.display='none';sync();ui()};
 lever.addEventListener('pointerup',lup);lever.addEventListener('pointercancel',lup);
@@ -540,7 +549,14 @@ function pick(e){const r=renderer.domElement.getBoundingClientRect();mp.set((e.c
 let lastPt=null;
 renderer.domElement.addEventListener('pointermove',e=>{const o=pick(e);if(o&&LEARN.mode==='quiz'&&LEARN.quiz){tip.style.display='none';renderer.domElement.style.cursor='pointer';return}if(o){tip.textContent=o.userData.label;tip.style.display='block';const r=view.getBoundingClientRect();tip.style.left=(e.clientX-r.left+14)+'px';tip.style.top=(e.clientY-r.top+10)+'px';renderer.domElement.style.cursor=(o.userData.wheel||o.userData.lock||isViseHandle(o))?'pointer':'default'}else{tip.style.display='none';renderer.domElement.style.cursor='default'}});
 let downAt=null;
-renderer.domElement.addEventListener('pointerdown',e=>downAt=[e.clientX,e.clientY]);
+renderer.domElement.addEventListener('pointerdown',e=>{downAt=[e.clientX,e.clientY];
+ const o=pick(e);if(o&&/拉桿/.test(o.userData.label||'')&&!(LEARN.mode==='quiz'&&LEARN.quiz)){
+  if(LOCK.q){askQ(true);return}
+  lever3d=e.clientY;controls.enabled=false;quillHeld=true;$('#qAsk').style.display='none';renderer.domElement.setPointerCapture(e.pointerId)}});
+let lever3d=null;
+renderer.domElement.addEventListener('pointermove',e=>{if(lever3d===null)return;const dy=e.clientY-lever3d;lever3d=e.clientY;setQuill(quill+dy*0.8)});
+const lever3dUp=()=>{if(lever3d===null)return;lever3d=null;controls.enabled=true;downAt=null;if(quill>0.5)askQ(false);else quillHeld=false};
+renderer.domElement.addEventListener('pointerup',lever3dUp);renderer.domElement.addEventListener('pointercancel',lever3dUp);
 renderer.domElement.addEventListener('pointerup',e=>{if(!downAt||Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>5)return;const o=pick(e);if(!o){hideCard();return}if(LEARN.mode==='quiz'&&LEARN.quiz){quizClick(o);return}if(LEARN.mode==='prac'&&PRAC.measure&&o===cells&&lastPt){pracMeasure(lastPt);return}{const pp=partOf(o);if(pp)showCard(pp)}if(o.userData.wheel)selectWheel(o.userData.wheel);else if(o.userData.lock)toggleLock(o.userData.lock);else if(isViseHandle(o))toggleVise();else if(o===eBtn)estop()});
 
 /* ---------- 步驟 2：認識銑床與刀具 ---------- */
