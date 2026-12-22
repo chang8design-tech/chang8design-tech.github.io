@@ -1,0 +1,769 @@
+﻿<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1e2226"><title>車刀角度互動教學</title>
+<style>
+:root{--bg:#1e2226;--card:#2b3035;--line:#41484f;--ink:#e9ecef;--dim:#aeb6bd;--acc:#f0a830;--cyan:#44d5dc}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(ellipse at 50% -10%,#353c42,var(--bg) 720px);color:var(--ink);font:16px/1.65 "Microsoft JhengHei","Noto Sans TC",sans-serif}
+main{max-width:1180px;margin:auto;padding:22px 16px 50px}
+a{color:var(--acc)}
+h1{font-size:clamp(26px,5vw,38px);letter-spacing:2px;color:var(--acc);margin:6px 0 2px}
+header p,.muted{color:var(--dim)}
+header p{margin:0}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 0}
+.toolbar .lab{color:var(--dim);font-size:14px}
+.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,.85fr);grid-template-areas:'fig side' 'quiz side';align-items:start;gap:16px;margin-top:14px}.figcard{grid-area:fig}.side{grid-area:side}.quiz{grid-area:quiz}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.visual{background:#151b20;border-radius:10px;overflow:hidden;position:relative}
+.visual svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+.visual svg.drag{cursor:grab;touch-action:none}
+.visual svg.drag:active{cursor:grabbing}
+.cell{cursor:pointer}
+.cell:hover .cellframe{stroke:#6c7882}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.tab,button{font:inherit;color:var(--ink);background:#343b41;border:1px solid #58616a;border-radius:8px;padding:7px 12px;cursor:pointer}
+.tab[aria-pressed=true],button.primary,.tool[aria-pressed=true]{background:#60451c;border-color:var(--acc);color:#ffd27d}
+.tool{font-size:15px;padding:5px 12px;border-radius:99px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.note{border-left:3px solid var(--cyan);padding:8px 12px;background:#202a2e;color:#d7e6e8;border-radius:0 8px 8px 0;font-size:15px}
+.details{min-height:150px}
+.details h2{font-size:20px;color:var(--cyan);margin:0 0 6px}
+.details p{margin:6px 0}
+.data{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pill{border:1px solid #596168;background:#343b41;padding:2px 9px;border-radius:99px;font-size:14px}
+.pill.on{border-color:var(--acc);color:#ffd27d}
+.group{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+.group h3{margin:0;font-size:15px;color:var(--dim);font-weight:400;display:flex;justify-content:space-between;align-items:center}
+.group h3 button{font-size:13px;padding:2px 9px}
+.slider{padding:6px 8px;border-radius:8px;margin-top:4px}
+.slider.on{background:#3a3222}
+.slider label{display:flex;justify-content:space-between;font-weight:700}
+.slider output{color:var(--acc);font-variant-numeric:tabular-nums}
+.slider small{color:#858e96;font-weight:400;margin-left:6px}
+input[type=range]{width:100%;accent-color:var(--acc);margin:2px 0}
+.opts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.chk{display:flex;gap:6px;align-items:center;font-size:15px;color:var(--dim);cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+
+.quiz h2{margin:0 0 4px}
+.answers{display:flex;gap:8px;flex-wrap:wrap}
+.answers button.ok{background:#1f4d33;border-color:#4fd18b}
+.answers button.no{background:#4d1f1f;border-color:#e06a6a}
+.feedback{min-height:1.6em;color:#ffd27d}
+.footer{text-align:center;color:#858e96;margin-top:24px;font-size:13px}
+@media(max-width:820px){.layout{grid-template-columns:1fr;grid-template-areas:'fig' 'side' 'quiz'}.card{padding:12px}body.single .figcard{position:sticky;top:0;z-index:5;box-shadow:0 8px 18px #000a}body.single .figcard .note{display:none}.tabs{gap:6px;margin:8px 0 0}.tab{padding:4px 9px;font-size:15px}}
+</style></head><body><main>
+<header><a href="../">← 機械學習首頁</a><h1>車刀角度互動教學</h1><p>拖動滑桿，四個視圖會跟著改變，看清楚每個角度在哪裡、長什麼樣子。</p><p class="muted" id="sub" style="font-size:14px"></p>
+<div class="toolbar" id="toolbar"><span class="lab">刀具：</span></div></header>
+<div class="layout">
+<section class="card figcard">
+<div class="visual" id="visual"><svg id="fig" viewBox="0 0 720 460" role="img" aria-labelledby="figT"><title id="figT">車刀角度示意圖</title></svg></div>
+<div class="tabs" role="group" aria-label="選擇視圖" id="tabs"></div>
+<div class="note" id="note"></div>
+</section>
+<aside class="card side">
+<div id="details" class="details" aria-live="polite"></div>
+<div id="sliders"></div>
+<div class="opts" id="exagRow"><label class="chk"><input type="checkbox" id="exag" checked>小角度放大 3 倍顯示</label></div>
+<div class="opts"><button id="reset" class="primary">恢復原圖數值</button></div>
+</aside>
+<section class="card quiz"><h2>快速檢核</h2><p id="qText"></p><div class="answers" id="qAns"></div><p id="feedback" class="feedback" aria-live="polite"></p><button id="qNext" hidden>下一題 →</button></section>
+</div>
+<p class="footer">角度名稱與數值依老師提供的刀具角度圖。圖形為教學示意，不是按比例的製造圖。</p>
+</main>
+<script>
+/* ===== 向量小工具 ===== */
+const D2R=Math.PI/180;
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const nrm=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return mul(v,1/l)};
+const avg=ps=>mul(ps.reduce((s,p)=>add(s,p),[0,0,0]),1/ps.length);
+const f1=n=>Math.round(n*10)/10;
+
+/* ===== 刀具資料庫：之後新增刀具，在這裡加一筆即可 =====
+   座標：x＝刀尖往刀柄方向，y＝左側（+）/右側（−），z＝往上。刀尖切削刃在 x=0、z=H。
+   build(角度) 回傳 P（命名頂點）與 pieces（凸塊，每塊有數個面）。 */
+const TOOLS={
+ groove:{
+  name:'碳化鎢外徑切槽刀',
+  source:'原圖標示：前隙角 8°、後斜角 8°、左／右切邊角 2°、左／右邊隙角 2°。',
+  params:[
+   {id:'front',name:'前隙角',def:8,min:0,max:15,step:1,view:'front',faces:['ins-front','b1-front'],
+    desc:'從<b>前視圖</b>看，刀尖前端面與<b>垂直基準線</b>的夾角。讓刀具前端面離開槽底，避免摩擦。角度太大，刀尖下方材料變少，刀尖容易崩。'},
+   {id:'back',name:'後斜角',def:8,min:0,max:20,step:1,view:'front',faces:['ins-top','b2-top'],
+    desc:'從<b>前視圖</b>看，刀面（上面）與<b>水平基準線</b>的夾角。刀面向後傾斜，切屑較容易流出、切削較輕快；太大時刀刃變薄，容易崩裂。'},
+   {id:'kL',name:'左切邊角',def:2,min:0,max:5,step:.5,view:'top',faces:['ins-left','b1-left','b2-left'],small:true,
+    desc:'從<b>上視圖</b>看，刀刃左側由刀尖往刀柄方向逐漸變窄的角度。刀身比刀尖窄，切槽時刀身左側不會磨擦槽壁。'},
+   {id:'kR',name:'右切邊角',def:2,min:0,max:5,step:.5,view:'top',faces:['ins-right','b1-right','b2-right'],small:true,
+    desc:'從<b>上視圖</b>看，刀刃右側由刀尖往刀柄方向逐漸變窄的角度。和左切邊角一起，讓刀尖成為最寬的地方。'},
+   {id:'rL',name:'左邊隙角',def:2,min:0,max:5,step:.5,view:'end',faces:['ins-left','b1-left','b2-left'],small:true,
+    desc:'從<b>左側視圖</b>（正對刀尖）看，刀身左側由上往下逐漸變窄的角度。讓側面離開槽壁，減少摩擦與夾刀。'},
+   {id:'rR',name:'右邊隙角',def:2,min:0,max:5,step:.5,view:'end',faces:['ins-right','b1-right','b2-right'],small:true,
+    desc:'從<b>左側視圖</b>（正對刀尖）看，刀身右側由上往下逐漸變窄的角度。左右邊隙角讓刀身截面成為上寬下窄的梯形。'}
+  ],
+  colors:{ins:[205,210,214],b1:[138,148,156],b2:[138,148,156],neck:[138,148,156],shank:[150,158,166],paint:[60,125,210]},
+  viewInfo:{
+   solid:'可以用滑鼠或手指<b>拖曳旋轉</b>。刀尖上面淺灰色的是<b>碳化鎢刀片</b>（焊在刀頭上），橘色粗線是主切削刃；刀頭靠一側，另一側用圓弧接刀柄，刀柄尾端塗藍色。調整滑桿時，對應的面會變成橘色。',
+   top:'由上往下看。刀尖在左邊，上、下兩條斜線和水平虛線的夾角就是<b>左、右切邊角</b>。',
+   front:'由側面看刀身。刀尖在左邊：前端面和垂直虛線的夾角是<b>前隙角</b>，刀面和水平虛線的夾角是<b>後斜角</b>。',
+   end:'正對刀尖看。刀身截面上寬下窄，兩邊斜線和垂直虛線的夾角是<b>左、右邊隙角</b>。'
+  },
+  groups:[{view:'front',title:'前視圖看得到',ids:['front','back']},{view:'top',title:'上視圖看得到',ids:['kL','kR']},{view:'end',title:'左側視圖看得到',ids:['rL','rR']}],
+  build(a){
+   const t=d=>Math.tan(d*D2R);
+   const tf=t(a.front),tb=t(a.back),tkL=t(a.kL),tkR=t(a.kR),trL=t(a.rL),trR=t(a.rR);
+   // 示意尺寸：刀尖半寬、高、刀片（碳化鎢）長與厚、刀頭長、刀柄半寬、刀柄長；刀頭靠左側（+y），右側用內凹圓弧接刀柄
+   const hw=2.4,H=8,Li=4,ti=2,Lb=7,hW=4.5,S=16,yc=hW-hw,r=hW+(yc-hw),x1=Lb+r,x2=x1+S;
+   const pl=(n,d,name,soft)=>({n,d,name,soft});
+   const top=pl([tb,0,1],H,'top'),front=pl([-1,0,-tf],-H*tf,'front'),
+    left=pl([tkL-tb*trL,1,-trL],yc+hw-H*trL,'left'),right=pl([tkR-tb*trR,-1,-trR],-(yc-hw)-H*trR,'right'),
+    bot=pl([0,0,-1],0,'bottom'),xLb=pl([1,0,0],Lb,'back');
+   const P={};
+   const ins=convex(P,'A','ins',[top,pl([-tb,0,-1],-(H-ti),'ib'),front,left,right,pl([1,0,0],Li,'back')],['ib','back']);
+   const b1=convex(P,'B','b1',[pl([tb,0,1],H-ti,'ib'),front,left,right,bot,pl([1,0,0],Li,'back')],['ib','back']);
+   const b2=convex(P,'C','b2',[top,pl([-1,0,0],-Li,'cut'),xLb,left,right,bot],['cut']);
+   // 刀頸：右側內凹圓弧（8 段）＋刀面往後升回刀柄頂面
+   const zb=H-Lb*tb,kz=(H-zb)/r,neck=[];
+   for(let i=0;i<8;i++){const fa=i*Math.PI/16,fb=(i+1)*Math.PI/16,xa=Lb+r*Math.sin(fa),ya=-hW+r*Math.cos(fa),xb=Lb+r*Math.sin(fb),yb=-hW+r*Math.cos(fb),sl=(yb-ya)/(xb-xa);
+    neck.push(convex(P,'N'+i,'neck',[pl([-kz,0,1],zb-kz*Lb,'top',true),pl([sl,-1,0],sl*xa-ya,'fillet',true),pl([0,1,0],hW,'left',true),pl([0,0,-1],0,'bottom',true),pl([-1,0,0],-xa,i?'cut':'nfront'),pl([1,0,0],xb,'cut')],['cut']));}
+   const box=(pre,part,xa,xb,skip)=>convex(P,pre,part,[pl([-1,0,0],-xa,'front'),pl([1,0,0],xb,'back'),pl([0,1,0],hW,'left'),pl([0,-1,0],hW,'right'),bot,pl([0,0,1],H,'top')],skip);
+   const sh=box('S','shank',x1,x2,['back']),paint=box('E','paint',x2,x2+3,['front']);
+   Object.assign(P,{TFL:meet(top,front,left),TFR:meet(top,front,right),BFL:meet(front,left,bot),BFR:meet(front,right,bot),TBL:meet(top,left,xLb),TBR:meet(top,right,xLb)});
+   return {P,clipX:x1+6,hw:hW,H,pieces:[ins,b1,b2,...neck,sh,paint]};
+  },
+  edges:[['TFL','TFR']],   // 主切削刃
+  ann:{                 // 角度標註：at 頂點、ref 基準方向、to 斜邊終點、lab 標籤錨點＋位移
+   top:[{p:'kL',at:'TFL',ref:[1,0,0],to:'TBL',lab:'TFL',off:[18,-34]},{p:'kR',at:'TFR',ref:[1,0,0],to:'TBR',lab:'TFR',off:[18,36]}],
+   front:[{p:'front',at:'TFR',ref:[0,0,-1],to:'BFR',lab:'BFR',off:[-22,28]},{p:'back',at:'TFR',ref:[1,0,0],to:'TBR',lab:'TBR',off:[36,-34]}],
+   end:[{p:'rL',at:'TFL',ref:[0,0,-1],to:'BFL',lab:'BFL',off:[-44,28]},{p:'rR',at:'TFR',ref:[0,0,-1],to:'BFR',lab:'BFR',off:[44,28]}]
+  },
+  callouts:[  // 立體圖說明
+   {text:'主切削刃',pt:m=>avg([m.P.TFL,m.P.TFR]),off:[-26,-58],brief:true},
+   {text:'碳化鎢刀片',face:'ins-top',off:[62,-46],brief:true},
+   {text:'刀面（後斜角）',face:'b2-top',off:[40,-80]},
+   {text:'前端面（前隙角）',face:'b1-front',off:[-40,66]},
+   {text:'右側面',face:'b1-right',off:[34,62]},
+   {text:'左側面',face:'b1-left',off:[-10,-70]},
+   {text:'刀柄',face:'shank-top',off:[34,-40],brief:true}
+  ],
+  quiz:[
+   {q:'依原圖，碳化鎢外徑切槽刀的前隙角是幾度？',opts:['8°','2°','10°'],ans:0,why:'原圖標示前隙角 8°。'},
+   {q:'想看「左、右切邊角」，要看哪一個視圖？',opts:['上視圖','前視圖','左側視圖'],ans:0,why:'切邊角是刀刃左右兩側往後變窄的角度，從上往下看最清楚。'},
+   {q:'想看「左、右邊隙角」，要看哪一個視圖？',opts:['左側視圖','上視圖','立體圖'],ans:0,why:'正對刀尖看（左側視圖），刀身截面是上寬下窄的梯形，兩邊斜線就是邊隙角。'},
+   {q:'前隙角的主要作用是什麼？',opts:['避免刀具前端面與槽底摩擦','讓刀柄比較粗','讓切出來的槽比較寬'],ans:0,why:'前隙角讓刀具前端面離開工件，減少摩擦。'},
+   {q:'後斜角磨得太大，可能發生什麼事？',opts:['刀刃變薄、容易崩裂','切屑完全排不出來','刀尖變得比較寬'],ans:0,why:'後斜角大切削輕快，但刀刃材料變少，強度變弱。'},
+   {q:'前隙角是跟哪一條基準線比較？',opts:['垂直基準線','水平基準線','刀柄中心線'],ans:0,why:'前視圖中，前端面和垂直線的夾角就是前隙角；後斜角才是跟水平線比。'}
+  ]
+ },
+ carbide:{
+  name:'碳化鎢外徑精車刀',
+  source:'原圖標示：刀端角（前切邊角）12°、側切邊角 0°、後斜角 0°、前間隙角 7°、邊斜角 8°、邊間隙角 8°。',
+  colors:{ins:[205,210,214],b1:[112,118,126],b2:[112,118,126],shank:[86,152,205]},
+  params:[
+   {id:'E',name:'刀端角',full:'刀端角（前切邊角）',def:12,min:0,max:30,step:1,view:'top',faces:['ins-x0','b1-x0'],
+    desc:'又叫<b>前切邊角</b>。從<b>上視圖</b>看，端切削刃與<b>垂直基準線</b>（和刀柄垂直）的夾角。讓端切削刃離開已車好的表面，避免摩擦；角度太大，刀尖變尖、強度變弱。'},
+   {id:'S',name:'側切邊角',def:0,min:0,max:20,step:1,view:'top',faces:['ins-y0','b1-y0','b2-y0'],
+    desc:'從<b>上視圖</b>看，側切削刃與<b>水平基準線</b>（刀柄方向）的夾角，原圖為 0°。加大時刀尖往內縮，切屑變薄變寬，但工件較容易被推開而振動。'},
+   {id:'BR',name:'後斜角',def:0,min:-5,max:10,step:1,view:'front',faces:['ins-z1'],
+    desc:'從<b>前視圖</b>看，刀面沿刀柄方向與<b>水平基準線</b>的夾角，原圖為 0°。正值切屑較容易流出；碳化鎢刀片硬但脆，常用 0° 或負值來保護刃口。'},
+   {id:'EC',name:'前間隙角',def:7,min:0,max:15,step:1,view:'front',faces:['ins-x0','b1-x0'],
+    desc:'從<b>前視圖</b>看，刀端面與<b>垂直基準線</b>的夾角。讓刀端面離開工件，避免摩擦；太大刀尖下方材料變少，容易崩刃。'},
+   {id:'SR',name:'邊斜角',def:8,min:0,max:15,step:1,view:'end',faces:['ins-z1'],
+    desc:'從<b>左側視圖</b>看，刀面往側邊傾斜、與<b>水平基準線</b>的夾角。讓切屑往側邊流出，切削較輕快；太大刀刃變薄、容易崩。'},
+   {id:'SC',name:'邊間隙角',def:8,min:0,max:15,step:1,view:'end',faces:['ins-y0','b1-y0','b2-y0'],
+    desc:'從<b>左側視圖</b>看，刀具側面與<b>垂直基準線</b>的夾角。讓側面離開工件，避免摩擦。'}
+  ],
+  groups:[{view:'top',title:'上視圖看得到',ids:['E','S']},{view:'front',title:'前視圖看得到',ids:['EC','BR']},{view:'end',title:'左側視圖看得到',ids:['SR','SC']}],
+  viewInfo:{
+   solid:'可以用滑鼠或手指<b>拖曳旋轉</b>。淺灰色是碳化鎢刀片，橘色粗線是端切削刃和側切削刃。',
+   top:'由上往下看，刀尖在左下角。端切削刃和垂直虛線的夾角是<b>刀端角</b>；側切削刃和水平虛線的夾角是<b>側切邊角</b>。',
+   front:'由前面看刀身。刀端面和垂直虛線的夾角是<b>前間隙角</b>；刀面和水平虛線的夾角是<b>後斜角</b>。',
+   end:'正對刀尖看，刀尖在右上角。刀面和水平虛線的夾角是<b>邊斜角</b>；側面和垂直虛線的夾角是<b>邊間隙角</b>。'
+  },
+  build(a){
+   const t=d=>Math.tan(d*D2R);
+   const tE=t(a.E),tS=t(a.S),tBR=t(a.BR),tEC=t(a.EC),tSR=t(a.SR),tSC=t(a.SC);
+   const hw=4,H=8,ti=2,Li=6,Lh=10,x2=26;        // 示意尺寸：刀柄半寬、高、刀片厚、刀片長、刃磨段長、總長
+   const N=[0,-hw+Lh*tS,H];                       // 刀尖
+   const pl=(n,p)=>({n,d:dot(n,p)});
+   const nose=[tEC,tSC,-1];                       // 刀尖稜線：前視圖斜 EC、側視圖斜 SC
+   const eDir=[tE,1,-tSR],sDir=[1,-tS,tS*tSR-tBR];// 端切削刃、側切削刃方向
+   const top=pl([tBR,tSR,1],N),Pl={top,ib:{n:top.n,d:top.d-ti},
+    end:pl(cross(nose,eDir),N),side:pl(cross(nose,sDir),N),
+    left:{n:[0,1,0],d:hw},right:{n:[0,1,0],d:-hw},bot:{n:[0,0,1],d:0},zH:{n:[0,0,1],d:H},
+    xLi:{n:[1,0,0],d:Li},xLh:{n:[1,0,0],d:Lh},x2:{n:[1,0,0],d:x2}};
+   const P={};
+   return {P,clipX:Lh+6,hw,H,pieces:[
+    hexa(P,'A','ins',[Pl.end,Pl.xLi],[Pl.side,Pl.left],[Pl.ib,Pl.top],['z0','x1']),
+    hexa(P,'B','b1',[Pl.end,Pl.xLi],[Pl.side,Pl.left],[Pl.bot,Pl.ib],['z1','x1']),
+    hexa(P,'C','b2',[Pl.xLi,Pl.xLh],[Pl.side,Pl.left],[Pl.bot,Pl.zH],['x1']),
+    hexa(P,'D','shank',[Pl.xLh,Pl.x2],[Pl.right,Pl.left],[Pl.bot,Pl.zH],[])
+   ]};
+  },
+  edges:[['A001','A011'],['A001','A101']],
+  ann:{
+   top:[{p:'E',at:'A001',ref:[0,1,0],to:'A011',lab:'A011',off:[34,-26]},{p:'S',at:'A001',ref:[1,0,0],to:'A101',lab:'A101',off:[30,34]}],
+   front:[{p:'EC',at:'A001',ref:[0,0,-1],to:'B000',lab:'B000',off:[-24,28]},{p:'BR',at:'A001',ref:[1,0,0],to:'A101',lab:'A101',off:[40,-34]}],
+   end:[{p:'SR',at:'A001',ref:[0,1,0],to:'A011',lab:'A011',off:[-30,-30]},{p:'SC',at:'A001',ref:[0,0,-1],to:'B000',lab:'B000',off:[40,28]}]
+  },
+  callouts:[
+   {text:'碳化鎢刀片',face:'ins-z1',off:[30,-70],brief:true},
+   {text:'端切削刃',pt:m=>avg([m.P.A001,m.P.A011]),off:[-56,-40]},
+   {text:'側切削刃',pt:m=>avg([m.P.A001,m.P.A101]),off:[-30,56]},
+   {text:'刀端面（前間隙角）',face:'b1-x0',off:[-60,60]},
+   {text:'側面（邊間隙角）',face:'b2-y0',off:[40,66]},
+   {text:'刀柄',face:'shank-z1',off:[34,-44],brief:true}
+  ],
+  quiz:[
+   {q:'依原圖，碳化鎢外徑精車刀的刀端角（前切邊角）是幾度？',opts:['12°','7°','8°'],ans:0,why:'原圖標示刀端角（前切邊角）12°。'},
+   {q:'依原圖，前間隙角是幾度？',opts:['7°','12°','0°'],ans:0,why:'原圖前視圖標示前間隙角 7°。'},
+   {q:'「刀端角」又叫做什麼？',opts:['前切邊角','側切邊角','邊斜角'],ans:0,why:'原圖寫「刀端角（前切邊角）」。'},
+   {q:'想看「邊斜角」和「邊間隙角」，要看哪一個視圖？',opts:['左側視圖','上視圖','前視圖'],ans:0,why:'正對刀尖看（左側視圖），刀面傾斜是邊斜角，側面傾斜是邊間隙角。'},
+   {q:'原圖中哪兩個角度是 0°？',opts:['側切邊角、後斜角','邊斜角、邊間隙角','刀端角、前間隙角'],ans:0,why:'原圖標示側切邊角 0°、後斜角 0°。'},
+   {q:'碳化鎢刀片常把後斜角磨成 0° 或負值，主要原因是？',opts:['碳化鎢硬但脆，要保護刃口','讓切屑變長','讓刀柄比較輕'],ans:0,why:'碳化鎢耐磨但較脆，斜角小一點刃口比較強。'}
+  ]
+ },
+ boring:{
+  name:'碳化鎢內徑精車刀',
+  source:'原圖標出六個角度的位置，只有前間隙角標數值 10°～20°；其他角度的預設值是示意值，待老師確認。刀鼻半徑 R0.3 依「內孔粗車刀」那張圖的內孔精車刀標示。',
+  resetLabel:'恢復預設數值',
+  colors:{ins:[205,210,214],b1:[78,138,206],b2:[78,138,206],shank:[150,160,170]},
+  params:[
+   {id:'E',name:'切邊角',def:10,min:0,max:30,step:1,view:'top',faces:['ins-end','b1-end'],src:'原圖未標',
+    desc:'從<b>上視圖</b>看，刀尖端切削刃與<b>垂直基準線</b>的夾角。這條刃負責主要切削；角度加大，切屑變薄、刃口較耐用，但車階級孔時孔底的角落就車不成直角。'},
+   {id:'K',name:'刀端角',def:10,min:0,max:25,step:1,view:'top',faces:['ins-side','b1-side','b2-side'],src:'原圖未標',
+    desc:'從<b>上視圖</b>看，刀頭側邊與<b>水平基準線</b>（刀桿方向）的夾角。讓刀頭側邊離開已車好的孔壁，避免摩擦。'},
+   {id:'NR',name:'刀鼻半徑',unit:' mm',def:.3,min:0,max:2,step:.1,view:'top',faces:['ins-nose','b1-nose'],
+    desc:'從<b>上視圖</b>看，刀尖圓弧的半徑。原圖：<b>內孔精車刀 R0.3</b>、內孔粗車刀 R0.6。精車吃刀淺，刀鼻小一點切削力小、比較不會振動；粗車用大刀鼻，刀尖較強。'},
+   {id:'A',name:'邊斜角',def:6,min:-5,max:15,step:1,view:'front',faces:['ins-top'],src:'原圖未標',
+    desc:'從<b>前視圖</b>看，刀面沿刀桿方向傾斜、與<b>水平基準線</b>的夾角。影響切屑流出的方向，讓切削較輕快；太大刃口變薄。'},
+   {id:'EC',name:'邊間隙角',def:8,min:0,max:15,step:1,view:'front',faces:['ins-end','b1-end'],src:'原圖未標',
+    desc:'從<b>前視圖</b>看，刀尖端面與<b>垂直基準線</b>的夾角。讓刀尖端面離開工件，避免摩擦。'},
+   {id:'B',name:'後斜角',def:6,min:-5,max:15,step:1,view:'end',faces:['ins-top'],src:'原圖未標',
+    desc:'從<b>左側視圖</b>（正對刀尖）看，刀面與<b>水平基準線</b>的夾角。碳化鎢硬但脆，斜角不宜太大，常用小角度或負角度保護刃口。'},
+   {id:'F',name:'前間隙角',def:15,min:0,max:25,step:1,view:'end',faces:['b1-side','b2-side'],src:'原圖 10°～20°',
+    desc:'從<b>左側視圖</b>看，刀尖下方的面與<b>垂直基準線</b>的夾角，原圖為 <b>10°～20°</b>。孔壁是圓弧，所以內徑車刀的前間隙角要比外徑車刀大，否則刀身下方會碰到孔壁。<b>試著把它調小，看左側視圖的孔壁。</b>'}
+  ],
+  groups:[{view:'top',title:'上視圖看得到',ids:['E','K','NR']},{view:'front',title:'前視圖看得到',ids:['A','EC']},{view:'end',title:'左側視圖看得到（含孔壁）',ids:['B','F']}],
+  viewInfo:{
+   solid:'可以用滑鼠或手指<b>拖曳旋轉</b>。淺灰色是碳化鎢刀片，藍色是刀頭，灰色圓棒是刀桿（伸進孔裡）。',
+   top:'由上往下看，刀尖在左下角，比圓棒刀桿突出，刀尖是 R0.3 的圓弧。端刃和垂直虛線的夾角是<b>切邊角</b>；刀頭側邊和水平虛線的夾角是<b>刀端角</b>。',
+   front:'由前面看刀桿。刀面和水平虛線的夾角是<b>邊斜角</b>；刀尖端面和垂直虛線的夾角是<b>邊間隙角</b>。',
+   end:'正對刀尖看，外面的灰色圓環代表<b>孔壁</b>，刀尖剛好碰到孔壁。刀面和水平虛線的夾角是<b>後斜角</b>；刀尖下方的面和垂直虛線的夾角是<b>前間隙角</b>。'
+  },
+  build(a){
+   const t=d=>Math.tan(d*D2R);
+   const tE=t(a.E),tK=t(a.K),tA=t(a.A),tEC=t(a.EC),tB=t(a.B),tF=t(a.F);
+   const R=4.5,H=.8,ti=1,Li=5,Lh=11,x2=30,Rb=10;   // 示意尺寸：刀桿半徑、刀尖高、刀片厚、刀片長、刀頭長、總長、孔半徑
+   const N=[0,-(R+.6),H];                         // 刀尖比刀桿突出
+   const nose=[tEC,tF,-1],eDir=[tE,1,-tB],sDir=[1,tK,-(tA+tK*tB)];
+   const out=(n,p,s)=>{if(dot(n,s)<0)n=mul(n,-1);return {n,d:dot(n,p)}};   // s＝外側方向
+   const top=out([tA,tB,1],N,[0,0,1]);
+   const Pl={top,ib:{n:mul(top.n,-1),d:-(top.d-ti),name:'ib'},
+    end:out(cross(nose,eDir),N,[-1,0,0]),side:out(cross(nose,sDir),N,[0,-1,0]),
+    xLi:{n:[1,0,0],d:Li},xLi_:{n:[-1,0,0],d:-Li},xLh:{n:[1,0,0],d:Lh},xLh_:{n:[-1,0,0],d:-Lh},x2:{n:[1,0,0],d:x2},
+    flat:{n:[0,0,1],d:H}};
+   Pl.top.name='top';Pl.end.name='end';Pl.side.name='side';Pl.flat.name='top';
+   ['xLi','xLi_','xLh','xLh_','x2'].forEach(k=>Pl[k].name=k.endsWith('_')?'front':'back');
+   const cyl=[],cylHead=[];
+   for(let i=0;i<28;i++){const q=2*Math.PI*(i+.5)/28,n=[0,Math.cos(q),Math.sin(q)],pl={n,d:R,name:'cyl',soft:true};cyl.push(pl);if(!(n[1]<-.25&&n[2]>-.75))cylHead.push(pl)}
+   // 刀鼻圓弧（a.NR，沒有就是尖角）與斷屑槽（a.GW、a.GD，平行端切削刃）：內徑粗車刀用
+   const r=a.NR||0,w=a.GW,gd=a.GD;
+   const ne=nrm(Pl.end.n),ns=nrm(Pl.side.n),Q=meet({n:ne,d:dot(ne,N)-r},{n:ns,d:dot(ns,N)-r},Pl.top),noseP=[];
+   for(let k=1;k<6;k++){const n=nrm(add(mul(ne,1-k/6),mul(ns,k/6)));noseP.push({n,d:dot(n,Q)+r,name:'nose',soft:true})}
+   const P={},hd=[Pl.end,Pl.side,...noseP,Pl.xLi,...cylHead];
+   let ins;const nw=nrm([1,-tE,0]),wd=dot(nw,N)+(w||0);
+   if(w)ins=[convex(P,'A','insA',[Pl.top,Pl.ib,{n:nw,d:wd,name:'wall'},...hd],['ib','back','wall']),
+             convex(P,'G','insB',[{n:top.n,d:top.d+gd,name:'land'},Pl.ib,{n:mul(nw,-1),d:-wd,name:'wall'},...hd],['ib','back'])];
+   else ins=[convex(P,'A','ins',[Pl.top,Pl.ib,...hd],['ib','back'])];
+   const b1=convex(P,'B','b1',[{n:top.n,d:top.d-ti,name:'ib'},...hd],['ib','back']);
+   const b2=convex(P,'C','b2',[Pl.flat,Pl.side,Pl.xLi_,Pl.xLh,...cylHead],['back']);
+   const sh=convex(P,'D','shank',[Pl.xLh_,Pl.x2,...cyl],[]);
+   const far=(pc,names,fn)=>{const vs=pc.verts.filter(v=>names.every(n=>v.on.has(n)));return vs.length?vs.reduce((b,v)=>fn(v.p)>fn(b.p)?v:b).p:N};
+   const dN=p=>Math.hypot(...sub(p,N));
+   P.N=N;P.EE=far(ins[0],['top','end'],dN);P.SE=far(ins[0],['top','side'],dN);P.SX=add(N,mul(sDir,Li));
+   const seq=[Pl.end,...noseP,Pl.side];seq.slice(0,-1).forEach((q,i)=>P['NR'+i]=meet(Pl.top,q,seq[i+1]));
+   P.NB=add(N,mul(nose,4));P.AX=[Li,N[1],H-Li*tA];
+   const dx=(w||0)*Math.hypot(1,tE);P.GF=[dx,N[1],H-dx*tA];P.GT=add(P.GF,[0,0,gd||0]);
+   P.BC=[0,N[1]+Rb,H];                              // 孔中心
+   return {P,clipX:Lh+6,hw:R,H:R,zmin:-R,Rb,head:[...ins,b1,b2],
+    fitEnd:[[0,N[1],H+Rb+1.4],[0,N[1],H-Rb-1.4],[0,N[1]+2*Rb+1.4,H],[0,N[1]-1.4,H]],
+    pieces:[...ins,b1,b2,sh]};
+  },
+  edges:[['EE','NR0','NR1','NR2','NR3','NR4','NR5','SE']],
+  ann:{
+   top:[{p:'E',at:'N',ref:[0,1,0],to:'EE',lab:'EE',off:[34,-26]},{p:'K',at:'N',ref:[1,0,0],to:'SE',lab:'SE',off:[40,30]}],
+   front:[{p:'A',at:'N',ref:[1,0,0],to:'AX',lab:'AX',off:[40,-34]},{p:'EC',at:'N',ref:[0,0,-1],to:'NB',lab:'NB',off:[-26,30]}],
+   end:[{p:'B',at:'N',ref:[0,1,0],to:'EE',lab:'EE',off:[-10,-30]},{p:'F',at:'N',ref:[0,0,-1],to:'NB',lab:'NB',off:[44,26]}]
+  },
+  callouts:[
+   {text:'碳化鎢刀片',face:'ins-top',off:[24,-70],brief:true},
+   {text:'刀尖',pt:m=>m.P.N,off:[-50,-36]},
+   {text:'刀桿（圓棒）',pt:m=>[24,0,4.5],off:[20,-44],brief:true},
+   {text:'刀尖下方（前間隙角）',face:'b1-side',off:[-40,70]}
+  ],
+  // 左側視圖畫孔壁，並檢查刀身有沒有碰到孔壁
+  under(kind,m,map,s,compact,fs){
+   if(kind!=='end')return '';
+   const c=map(m.P.BC),r=m.Rb*s,r2=(m.Rb+1.2)*s;
+   return `<path d="M${f1(c[0]-r2)} ${f1(c[1])}a${f1(r2)} ${f1(r2)} 0 1 0 ${f1(2*r2)} 0a${f1(r2)} ${f1(r2)} 0 1 0 ${f1(-2*r2)} 0ZM${f1(c[0]-r)} ${f1(c[1])}a${f1(r)} ${f1(r)} 0 1 0 ${f1(2*r)} 0a${f1(r)} ${f1(r)} 0 1 0 ${f1(-2*r)} 0Z" fill="#59626b" fill-rule="evenodd" stroke="#aeb6bd" stroke-width="1"/>`+
+    `<path d="M${f1(c[0]-r2-6)} ${f1(c[1])}H${f1(c[0]+r2+6)}M${f1(c[0])} ${f1(c[1]-r2-6)}V${f1(c[1]+r2+6)}" stroke="#7d8a94" stroke-width="1" stroke-dasharray="10 4 2 4"/>`;
+  },
+  over(kind,m,map,s,compact,fs,box){
+   if(kind==='top'&&!compact&&state.tool==='boring'){const v=state.vals,on=state.active==='NR',p=map(m.P.NR2),t='刀鼻半徑 R'+v.NR,lp=clampIn([p[0]-50*box.w/360,p[1]-44*box.w/360],textW(t,fs)+fs,fs*1.7,box);
+    return `<path d="M${f1(lp[0])} ${f1(lp[1])}L${f1(p[0])} ${f1(p[1])}" stroke="${on?'#ffd27d':'#44d5dc'}" stroke-width="1.4"/>`+pill(lp[0],lp[1],t,fs,on);}
+   if(kind!=='end')return '';
+   const C=m.P.BC;let hit=null,worst=0;
+   m.head.forEach(pc=>pc.verts.forEach(v=>{const e=Math.hypot(v.p[1]-C[1],v.p[2]-C[2])-m.Rb;if(e>.03&&e>worst){worst=e;hit=v.p}}));
+   const c=map(C);let g=`<text x="${f1(c[0])}" y="${f1(c[1]-m.Rb*s-(compact?3:5))}" text-anchor="middle" font-size="${fs*.85}" fill="#c9d1d7">孔壁</text>`;
+   if(hit){const h=map(hit);g+=`<circle cx="${f1(h[0])}" cy="${f1(h[1])}" r="${compact?7:11}" fill="none" stroke="#ff5a5a" stroke-width="2.5"/>`+
+    `<text x="${f1(box.x+10)}" y="${f1(box.y+(compact?18:26))}" font-size="${compact?11.5:fs}" font-weight="700" fill="#ff7a7a">${hit[2]<C[2]?'刀身碰到孔壁！'+param('F').name+'太小':'刀片上緣碰到孔壁！'+param('F').name+'太大'}</text>`;}
+   return g;
+  },
+  quiz:[
+   {q:'依原圖，碳化鎢內徑精車刀的前間隙角大約是多少？',opts:['10°～20°','2°～5°','30°～40°'],ans:0,why:'原圖標示前間隙角 10°～20°。'},
+   {q:'內徑車刀的前間隙角為什麼要比外徑車刀大？',opts:['孔壁是圓弧，角度太小刀身下方會碰到孔壁','讓刀片比較好焊','讓切屑比較長'],ans:0,why:'在左側視圖把前間隙角調小，就會看到刀身碰到孔壁。'},
+   {q:'想看「切邊角」和「刀端角」，要看哪一個視圖？',opts:['上視圖','前視圖','左側視圖'],ans:0,why:'從上往下看，才看得到刀尖端刃和刀頭側邊的方向。'},
+   {q:'想看「邊斜角」和「邊間隙角」，要看哪一個視圖？',opts:['前視圖','上視圖','左側視圖'],ans:0,why:'原圖的前視圖標示邊斜角和邊間隙角。'},
+   {q:'想看「後斜角」和「前間隙角」，要看哪一個視圖？',opts:['左側視圖（正對刀尖）','上視圖','前視圖'],ans:0,why:'原圖左邊的圖（正對刀尖）標示後斜角和前間隙角。'},
+   {q:'依原圖，內孔精車刀的刀鼻半徑是多少？',opts:['R0.3','R0.6','R1'],ans:0,why:'原圖：內孔精車刀 R0.3，內孔粗車刀 R0.6。'},
+   {q:'內徑車刀的刀桿為什麼做成細長圓棒？',opts:['要伸進孔裡車削','讓刀子比較重','方便用手拿'],ans:0,why:'內徑車刀要伸進工件的孔裡，所以刀桿細長，而且刀尖要比刀桿突出。'}
+  ]
+
+ },
+ thread:{
+  name:'碳化鎢螺紋外徑車刀',
+  source:'原圖標示：切削角 60°、切邊角 30°、後斜角 10°、前隙角 10°、邊隙角 6°；切削角略小於 60°（適用於後斜角大於 12° 者）。',
+  colors:{ins:[205,210,214],b1:[120,126,134],b2:[120,126,134],shank:[150,156,162]},
+  params:[
+   {id:'A',name:'切削角',def:60,min:50,max:70,step:.5,view:'top',faces:['ins-flankL','ins-flankR','b1-flankL','b1-flankR'],
+    desc:v=>`從<b>上視圖</b>看，刀尖兩條切削刃的夾角，就是車出來的<b>牙形角</b>（公制、統一螺紋為 60°）。<b>切邊角</b>是它的一半（${v.A/2}°），兩邊要對稱，牙形才不會歪。<br>刀面有後斜角時，刀面上實際要磨的角度約 <b style="color:#ffd27d">${f1(trueAngle(v))}°</b>，比 ${v.A}° 小一點；後斜角越大差越多（原圖：後斜角大於 12° 時切削角略小於 60°）。`},
+   {id:'BR',name:'後斜角',def:10,min:0,max:20,step:1,view:'front',faces:['ins-top'],
+    desc:v=>`從<b>前視圖</b>看，刀面與<b>水平基準線</b>的夾角。刀面往後傾斜，切削較輕快；但刀面傾斜後，投影到工件上的牙形角會變大，所以刀面上的切削角要磨小一點（目前約 <b style="color:#ffd27d">${f1(trueAngle(v))}°</b>）。${v.BR>12?'<br><b style="color:#ffd27d">後斜角已大於 12°：依原圖，切削角要略小於 60°。</b>':''}`},
+   {id:'F',name:'前隙角',def:10,min:0,max:20,step:.5,view:'front',faces:['ins-flankL','ins-flankR','b1-flankL','b1-flankR'],
+    desc:v=>`從<b>前視圖</b>看，刀尖下方稜線與<b>垂直基準線</b>的夾角。讓刀尖下方離開工件，避免摩擦；太大刀尖容易崩。<br>刀尖是尖的 V 形，前隙角和邊隙角會<b>互相連動</b>：前隙角 ${v.F}° → 邊隙角 ${v.C}°。`},
+   {id:'C',name:'邊隙角',def:6,min:0,max:12,step:.5,view:'end',faces:['ins-flankL','ins-flankR','b1-flankL','b1-flankR'],
+    desc:v=>`從<b>左側視圖</b>（正對刀尖）看，兩側切削刃下方的面與<b>垂直基準線</b>的夾角（左右相同）。讓刀具兩側離開螺紋牙面，避免摩擦。<br>刀尖是尖的 V 形，邊隙角和前隙角會<b>互相連動</b>：邊隙角 ${v.C}° ↔ 前隙角 ${v.F}°（原圖 6° 對 10°，剛好吻合）。`}
+  ],
+  groups:[{view:'top',title:'上視圖看得到（切邊角＝切削角÷2）',ids:['A']},{view:'front',title:'前視圖看得到',ids:['BR','F']},{view:'end',title:'左側視圖看得到（與前隙角連動）',ids:['C']}],
+  // 尖 V 形刀尖：兩側面都通過刀尖稜線，所以 tan邊隙 = tan前隙·tan(切削角/2) ÷ (1 − tan前隙·tan後斜)
+  link(id,v){const t=d=>Math.tan(d*D2R),at=x=>Math.round(Math.atan(x)/D2R*10)/10,tp=t(v.A/2),tg=t(v.BR);
+   if(id==='C'){const tc=t(v.C);v.F=at(tc/(tp+tc*tg))}else{const tF=t(v.F);v.C=at(tF*tp/(1-tF*tg))}},
+  viewInfo:{
+   solid:'可以用滑鼠或手指<b>拖曳旋轉</b>。淺灰色是碳化鎢刀片，橘色粗線是兩條切削刃，刀頭比刀柄窄。',
+   top:'由上往下看。刀尖兩條切削刃的夾角是<b>切削角</b>；切削刃和中心線（水平虛線）的夾角是<b>切邊角</b>，等於切削角的一半。',
+   front:'由前面看刀身。刀面和水平虛線的夾角是<b>後斜角</b>；刀尖下方的面和垂直虛線的夾角是<b>前隙角</b>。',
+   end:'正對刀尖看。兩側切削刃下方的面和垂直虛線的夾角是<b>邊隙角</b>。'
+  },
+  build(a){
+   const t=d=>Math.tan(d*D2R);
+   const tp=t(a.A/2),tg=t(a.BR),tF=t(a.F);
+   const hw=4.5,H=8,hh=2,yc=-2.5,ti=1.2,Li=5,Lh=9,x2=28;  // 示意尺寸：刀柄半寬、高、刀頭半寬、刀頭中心、刀片厚、刀片長、刀頭長、總長
+   const NT=[0,yc,H],nose=[tF,0,-1];                         // 尖刀尖；刀尖稜線往下時往後退（前隙角）
+   const fl=(s,name)=>{let n=cross(nose,[1,s*tp,-tg]);if(n[1]*s<0)n=mul(n,-1);return {n,d:dot(n,NT),name}};
+   const Pl={top:{n:[tg,0,1],d:H,name:'top'},ib:{n:[-tg,0,-1],d:-(H-ti),name:'ib'},ibB:{n:[tg,0,1],d:H-ti,name:'ib'},
+    fL:fl(1,'flankL'),fR:fl(-1,'flankR'),
+    sL:{n:[0,1,0],d:yc+hh,name:'sideL'},sR:{n:[0,-1,0],d:-(yc-hh),name:'sideR'},bot:{n:[0,0,-1],d:0,name:'bot'},
+    xLi:{n:[1,0,0],d:Li,name:'back'},xLi_:{n:[-1,0,0],d:-Li,name:'front'},xLh:{n:[1,0,0],d:Lh,name:'back'},xLh_:{n:[-1,0,0],d:-Lh,name:'front'},
+    x2:{n:[1,0,0],d:x2,name:'back'},zH:{n:[0,0,1],d:H,name:'top'},
+    shL:{n:[0,1,0],d:hw,name:'sideL'},shR:{n:[0,-1,0],d:hw,name:'sideR'},chamf:{n:[-1,1,0],d:yc+hh-Lh,name:'chamf'}};
+   const head=[Pl.fL,Pl.fR,Pl.sL,Pl.sR,Pl.bot],P={};
+   const ins=convex(P,'A','ins',[Pl.top,Pl.ib,Pl.xLi,...head],['ib','back','bot']);
+   const b1=convex(P,'B','b1',[Pl.ibB,Pl.xLi,...head],['ib','back']);
+   const b2=convex(P,'C','b2',[Pl.zH,Pl.xLi_,Pl.xLh,...head],['back']);
+   const sh=convex(P,'D','shank',[Pl.xLh_,Pl.x2,Pl.shL,Pl.shR,Pl.bot,Pl.zH,Pl.chamf],[]);
+   P.NT=NT;const tcs=Math.abs(Pl.fL.n[2]/Pl.fL.n[1]);   // 實際邊隙角（由幾何算出）
+   P.LS=meet(Pl.top,Pl.fL,Pl.sL);P.RS=meet(Pl.top,Pl.fR,Pl.sR);
+   P.LSB=add(P.LS,[0,-H*.8*tcs,-H*.8]);P.RSB=add(P.RS,[0,H*.8*tcs,-H*.8]);
+   P.AX=[Li,yc,H-Li*tg];P.FB=[H*tF,yc,0];
+   return {P,clipX:Lh+6,hw,H,pieces:[ins,b1,b2,sh]};
+  },
+  edges:[['NT','LS'],['NT','RS']],
+  ann:{
+   top:[{p:'A',at:'NT',refTo:'LS',to:'RS',rf:.38,lab:'NT',off:[-60,-44],text:v=>'切削角 '+v.A+'°'},
+        {p:'A',at:'NT',ref:[1,0,0],to:'RS',rf:.9,lab:'RS',off:[34,34],text:v=>'切邊角 '+v.A/2+'°'}],
+   front:[{p:'BR',at:'NT',ref:[1,0,0],to:'AX',lab:'AX',off:[40,-34]},{p:'F',at:'NT',ref:[0,0,-1],to:'FB',lab:'FB',off:[-26,30]}],
+   end:[{p:'C',at:'LS',ref:[0,0,-1],to:'LSB',lab:'LSB',off:[-40,30]},{p:'C',at:'RS',ref:[0,0,-1],to:'RSB',lab:'RSB',off:[40,30]}]
+  },
+  callouts:[
+   {text:'碳化鎢刀片',face:'ins-top',off:[30,-66],brief:true},
+   {text:'刀尖（60° 牙形）',pt:m=>m.P.NT,off:[-56,-40]},
+   {text:'刀柄',face:'shank-top',off:[34,-40],brief:true},
+   {text:'側隙面（邊隙角）',face:'b1-flankR',off:[-46,60]}
+  ],
+  over(kind,m,map,s,compact,fs,box){
+   if(kind!=='top'||compact)return '';
+   const v=state.vals,hot=v.BR>12;
+   return `<text x="${f1(box.x+box.w-12)}" y="${f1(box.y+24)}" text-anchor="end" font-size="${fs*.85}" fill="${hot?'#ffd27d':'#aeb6bd'}">刀面上實際要磨的切削角 ≈ ${f1(trueAngle(v))}°${hot?'（後斜角 > 12°，略小於 '+v.A+'°）':''}</text>`;
+  },
+  quiz:[
+   {q:'公制螺紋車刀的切削角（刀尖角）是幾度？',opts:['60°','55°','30°'],ans:0,why:'原圖標示切削角 60°，公制和統一螺紋的牙形角都是 60°。'},
+   {q:'依原圖，切邊角是幾度？',opts:['30°','60°','10°'],ans:0,why:'切邊角是切削角的一半：60° ÷ 2 ＝ 30°。'},
+   {q:'依原圖，後斜角大於 12° 時，切削角要怎麼磨？',opts:['略小於 60°','略大於 60°','剛好 60°'],ans:0,why:'原圖註明：切削角略小於 60°（適用於後斜角大於 12° 者）。'},
+   {q:'為什麼後斜角大時，切削角要磨得比 60° 小一點？',opts:['刀面傾斜後，投影到工件上的牙形角會變大','刀片才不會掉','讓切屑變長'],ans:0,why:'把後斜角拉大，看上視圖右上角「刀面上實際要磨的切削角」會變小。'},
+   {q:'依原圖，前隙角是幾度？',opts:['10°','6°','30°'],ans:0,why:'原圖前視圖標示前隙角 10°。'},
+   {q:'邊隙角要在哪一個視圖看？',opts:['左側視圖','上視圖','前視圖'],ans:0,why:'正對刀尖看（左側視圖），兩側切削刃下方的斜面就是邊隙角，原圖 6°。'}
+  ]
+
+ },
+ rough:{
+  name:'碳化鎢外徑粗車刀',
+  source:'原圖標示：刀端角 12°、切邊角 1°、刀鼻半徑 1 mm、後斜角 1°、前隙角 8°、邊斜角 10°、邊隙角 8°、斷屑槽寬度 3 mm、深度 0.8 mm。',
+  colors:{insA:[222,178,198],insB:[222,178,198],b1:[120,126,134],b2:[120,126,134],shank:[150,156,162]},
+  params:[
+   {id:'E',name:'刀端角',def:12,min:0,max:30,step:1,view:'top',faces:['insA-end','insB-end','b1-end'],
+    desc:'從<b>上視圖</b>看，端切削刃與<b>垂直基準線</b>的夾角。讓端切削刃離開已車好的表面，避免摩擦；太大刀尖變尖、強度變弱。'},
+   {id:'S',name:'切邊角',def:1,min:0,max:20,step:1,view:'top',faces:['insA-side','b1-side','b2-side'],
+    desc:'從<b>上視圖</b>看，側切削刃與<b>水平基準線</b>（刀柄方向）的夾角，原圖只有 1°。加大時切屑變薄變寬，但工件較容易被推開而振動。'},
+   {id:'NR',name:'刀鼻半徑',unit:' mm',def:1,min:0,max:3,step:.2,view:'top',faces:['insA-nose','b1-nose'],
+    desc:'從<b>上視圖</b>看，刀尖磨成的圓弧半徑，原圖 1 mm。圓弧讓刀尖較強、車出的表面較光滑；太大容易振動。'},
+   {id:'BR',name:'後斜角',def:1,min:-5,max:10,step:1,view:'front',faces:['insA-top'],
+    desc:'從<b>前視圖</b>看，刀面沿刀柄方向與<b>水平基準線</b>的夾角，原圖只有 1°。碳化鎢硬但脆，後斜角通常很小或負值。'},
+   {id:'EC',name:'前隙角',def:8,min:0,max:15,step:1,view:'front',faces:['insA-end','insB-end','b1-end'],
+    desc:'從<b>前視圖</b>看，刀端面與<b>垂直基準線</b>的夾角。讓刀端面離開工件，避免摩擦。'},
+   {id:'SR',name:'邊斜角',def:10,min:0,max:20,step:1,view:'end',faces:['insA-top'],
+    desc:'從<b>左側視圖</b>看，斷屑槽底面（刀面）與<b>水平基準線</b>的夾角。讓切屑往斷屑槽流，切削較輕快；太大刃口變薄。'},
+   {id:'SC',name:'邊隙角',def:8,min:0,max:15,step:1,view:'end',faces:['insA-side','b1-side','b2-side'],
+    desc:'從<b>左側視圖</b>看，刀具側面與<b>垂直基準線</b>的夾角。讓側面離開工件，避免摩擦。'},
+   {id:'GW',name:'斷屑槽寬度',unit:' mm',def:3,min:1,max:5,step:.5,view:'end',faces:['insA-top','insB-wall'],
+    desc:'斷屑槽從切削刃到槽壁的寬度，原圖 3 mm。粗車時切屑很厚，斷屑槽讓切屑捲曲、折斷，不會變成長條纏在工件上。槽太寬切屑不易折斷，太窄切屑會塞住。'},
+   {id:'GD',name:'斷屑槽深度',unit:' mm',def:.8,min:.2,max:1.5,step:.1,view:'end',faces:['insB-wall'],
+    desc:'斷屑槽槽壁的高度，原圖 0.8 mm。槽越深，切屑捲得越緊、越容易折斷，但刃口附近的材料變少。'}
+  ],
+  groups:[{view:'top',title:'上視圖看得到',ids:['E','S','NR']},{view:'front',title:'前視圖看得到',ids:['BR','EC']},{view:'end',title:'左側視圖看得到（含斷屑槽）',ids:['SR','SC','GW','GD']}],
+  viewInfo:{
+   solid:'可以用滑鼠或手指<b>拖曳旋轉</b>。粉紅色是碳化鎢刀片，沿著側切削刃有一道<b>斷屑槽</b>；橘色粗線是切削刃（刀尖是圓弧）。',
+   top:'由上往下看，刀尖在左下角，是半徑 1 mm 的圓弧。端刃和垂直虛線的夾角是<b>刀端角</b>；側刃和水平虛線的夾角是<b>切邊角</b>。角度從兩條刃延長後的交點量。',
+   front:'由前面看刀身。刀面和水平虛線的夾角是<b>後斜角</b>；刀端面和垂直虛線的夾角是<b>前隙角</b>。',
+   end:'正對刀尖看。刀尖右邊的凹槽是<b>斷屑槽</b>（寬 3 mm、深 0.8 mm），槽底和水平虛線的夾角是<b>邊斜角</b>；側面和垂直虛線的夾角是<b>邊隙角</b>。'
+  },
+  build(a){
+   const t=d=>Math.tan(d*D2R);
+   const tE=t(a.E),tS=t(a.S),tBR=t(a.BR),tEC=t(a.EC),tSR=t(a.SR),tSC=t(a.SC),r=a.NR,w=a.GW,gd=a.GD;
+   const hw=8,H=16,ti=4,Li=12,Lh=20,x2=60,xc=7.5;   // 單位 mm（示意）：刀柄半寬、高、刀片厚、刀片長、刃磨段長、總長、倒角位置
+   const N=[0,-hw+Lh*tS,H];                         // 兩刃延長的交點（虛擬刀尖）
+   const out=(n,p,s)=>{if(dot(n,s)<0)n=mul(n,-1);return {n,d:dot(n,p)}};
+   const nose=[tEC,tSC,-1],eDir=[tE,1,-tSR],sDir=[1,-tS,tS*tSR-tBR];
+   const top={...out([tBR,tSR,1],N,[0,0,1]),name:'top'},end={...out(cross(nose,eDir),N,[-1,0,0]),name:'end'},side={...out(cross(nose,sDir),N,[0,-1,0]),name:'side'};
+   // 刀鼻圓弧：與端面、側面都相切、軸線平行刀尖稜線的圓柱，用 5 個平面近似
+   const ne=nrm(end.n),ns=nrm(side.n),Q=meet({n:ne,d:dot(ne,N)-r},{n:ns,d:dot(ns,N)-r},top),noseP=[];
+   for(let k=1;k<6;k++){const n=nrm(add(mul(ne,1-k/6),mul(ns,k/6)));noseP.push({n,d:dot(n,Q)+r,name:'nose',soft:true})}
+   const nw=nrm([tS,1,0]),wd=dot(nw,N)+w;             // 斷屑槽槽壁（平行側切削刃）
+   const zl=H-w*tSR+gd;                              // 刀片後段（槽壁後方）頂面高度
+   const pl=(n,d,name)=>({n,d,name});
+   const ib=pl([0,0,-1],-(H-ti),'ib'),ibT=pl([0,0,1],H-ti,'ib'),chamf=pl([-1,1,0],hw-xc,'chamf'),bot=pl([0,0,-1],0,'bot');
+   const sL=pl([0,1,0],hw,'sideL'),head=[end,side,...noseP,chamf,sL,bot];
+   const P={};
+   const insA=convex(P,'A','insA',[top,ib,pl([1,0,0],Li,'back'),pl(nw,wd,'wall'),end,side,...noseP,chamf,sL],['ib','back','wall']);
+   const insB=convex(P,'B','insB',[pl([tBR,0,1],zl,'land'),ib,pl([1,0,0],Li,'back'),pl(mul(nw,-1),-wd,'wall'),end,side,...noseP,chamf,sL],['ib','back']);
+   const b1=convex(P,'C','b1',[ibT,pl([1,0,0],Li,'back'),...head],['ib','back']);
+   const b2=convex(P,'D','b2',[pl([0,0,1],H,'top'),pl([-1,0,0],-Li,'front'),pl([1,0,0],Lh,'back'),side,chamf,sL,bot],['back']);
+   const sh=convex(P,'E','shank',[pl([-1,0,0],-Lh,'front'),pl([1,0,0],x2,'back'),pl([0,1,0],hw,'sideL'),pl([0,-1,0],hw,'sideR'),bot,pl([0,0,1],H,'top')],[]);
+   const far=(pc,names,p0)=>{const vs=pc.verts.filter(v=>names.every(n=>v.on.has(n)));return vs.length?vs.reduce((b,v)=>Math.hypot(...sub(v.p,p0))>Math.hypot(...sub(b.p,p0))?v:b).p:p0};
+   P.N=N;P.EE=far(insB,['land','end'],N);P.EA=far(insA,['top','end'],N);P.SE=far(insA,['top','side'],N);
+   const seq=[end,...noseP,side];seq.slice(0,-1).forEach((q,i)=>P['NR'+i]=meet(top,q,seq[i+1]));
+   P.NB=add(N,mul(nose,H*.6));P.AX=[Li,N[1],H-Li*tBR];P.SRX=add(N,[0,w,-w*tSR]);
+   P.GM=add(N,[Li*.45,w*.55,-w*.55*tSR]);
+   P.WT=add(P.SRX,[0,0,gd]);
+   return {P,clipX:Lh+14,hw,H,endFit:{fw:.4,fh:.62,cx:.72},pieces:[insA,insB,b1,b2,sh]};
+  },
+  edges:[['EA','NR0','NR1','NR2','NR3','NR4','NR5','SE']],
+  ann:{
+   top:[{p:'E',at:'N',ref:[0,1,0],to:'EE',lab:'EE',off:[30,-26]},{p:'S',at:'N',ref:[1,0,0],to:'SE',lab:'SE',off:[24,34]}],
+   front:[{p:'BR',at:'N',ref:[1,0,0],to:'AX',lab:'AX',off:[40,-34]},{p:'EC',at:'N',ref:[0,0,-1],to:'NB',lab:'NB',off:[-28,30]}],
+   end:[{p:'SC',at:'N',ref:[0,0,-1],to:'NB',lab:'NB',off:[36,30]}]   // 邊斜角、斷屑槽畫在放大圖裡
+  },
+  callouts:[
+   {text:'碳化鎢刀片',face:'insB-land',off:[20,-70],brief:true},
+   {text:'斷屑槽',face:'insA-top',off:[-64,-40]},
+   {text:'刀鼻（圓弧）',pt:m=>m.P.NR2,off:[-50,40]},
+   {text:'刀柄',face:'shank-top',off:[34,-40],brief:true}
+  ],
+  over(kind,m,map,s,compact,fs,box,ctx){
+   const v=state.vals,on=id=>state.active===id;let g='';
+   if(kind==='top'&&!compact){const p=map(m.P.NR2),lp=clampIn([p[0]-70*box.w/360,p[1]+40*box.w/360],textW('刀鼻半徑 '+v.NR+' mm',fs)+fs,fs*1.7,box);
+    g+=`<path d="M${f1(lp[0])} ${f1(lp[1])}L${f1(p[0])} ${f1(p[1])}" stroke="${on('NR')?'#ffd27d':'#44d5dc'}" stroke-width="1.4"/>`+pill(lp[0],lp[1],'刀鼻半徑 '+v.NR+' mm',fs,on('NR'));}
+   if(kind==='end'){   // 放大圖（照原圖：圓圈放大刀尖與斷屑槽）
+    const R=box.h*(compact?.3:.33),ic=[box.x+R+(compact?10:18),box.y+R+(compact?10:16)],kI=R/(v.GW+1.6)*1.15;
+    const C0=add(m.P.N,[0,v.GW*.55,-.6]),q0=ctx.pr(C0),mapI=p=>{const q=ctx.pr(p);return [ic[0]+kI*(q[0]-q0[0]),ic[1]+kI*(q[1]-q0[1])]};
+    const id='mag'+(compact?'c':''),nm=map(m.P.N),hr=compact?7:10,dv=[ic[0]-nm[0],ic[1]-nm[1]],dl=Math.hypot(...dv);
+    g+=`<circle cx="${f1(nm[0])}" cy="${f1(nm[1])}" r="${hr}" fill="none" stroke="#c9d3da" stroke-width="1.3"/><path d="M${f1(nm[0]+dv[0]/dl*hr)} ${f1(nm[1]+dv[1]/dl*hr)}L${f1(ic[0]-dv[0]/dl*R)} ${f1(ic[1]-dv[1]/dl*R)}" stroke="#c9d3da" stroke-width="1.3"/>`;
+    g+=`<clipPath id="${id}"><circle cx="${f1(ic[0])}" cy="${f1(ic[1])}" r="${f1(R)}"/></clipPath><circle cx="${f1(ic[0])}" cy="${f1(ic[1])}" r="${f1(R)}" fill="#0f1418"/><g clip-path="url(#${id})">${ctx.faceStr(mapI,1.2)}${ctx.edgeStr(mapI,compact?3:4)}`;
+    const a=mapI(m.P.N),b=mapI(m.P.SRX),c=mapI(m.P.WT),hotG=on('GW')||on('GD'),gc=hotG?'#ffd27d':'#e9ecef',dy=-(compact?10:16);
+    g+=`<path d="M${f1(a[0])} ${f1(a[1]+dy)}L${f1(b[0])} ${f1(b[1]+dy)}M${f1(a[0])} ${f1(a[1])}v${dy*1.3}M${f1(b[0])} ${f1(b[1])}v${dy*1.6}" stroke="${gc}" stroke-width="1.2"/>`;
+    g+=`<text x="${f1((a[0]+b[0])/2)}" y="${f1(Math.min(a[1],b[1])+dy-5)}" text-anchor="middle" font-size="${fs*.85}" fill="${gc}" stroke="#0f1418" stroke-width="3" paint-order="stroke">寬 ${v.GW} mm</text>`;
+    g+=`<path d="M${f1(b[0])} ${f1(b[1])}L${f1(c[0])} ${f1(c[1])}" stroke="#ff8ab8" stroke-width="${hotG?4:2.5}"/><text x="${f1(c[0]-6)}" y="${f1((b[1]+c[1])/2+fs*1.6)}" text-anchor="end" font-size="${fs*.85}" fill="${gc}" stroke="#0f1418" stroke-width="3" paint-order="stroke">深 ${v.GD} mm</text>`;
+    g+=ctx.annStr({p:'SR',at:'N',ref:[0,1,0],to:'SRX',lab:'SRX',off:[-6,compact?34:44],rf:.75},mapI)+'</g>';
+    g+=`<circle cx="${f1(ic[0])}" cy="${f1(ic[1])}" r="${f1(R)}" fill="none" stroke="#c9d3da" stroke-width="1.5"/><text x="${f1(ic[0])}" y="${f1(ic[1]+R+(compact?12:18))}" text-anchor="middle" font-size="${fs*.85}" fill="#aeb6bd">放大圖：斷屑槽</text>`;}
+   return g;
+  },
+  quiz:[
+   {q:'依原圖，碳化鎢外徑粗車刀的刀鼻半徑是多少？',opts:['1 mm','3 mm','0.8 mm'],ans:0,why:'原圖標示 1 mm 刀鼻半徑。'},
+   {q:'斷屑槽的主要作用是什麼？',opts:['讓切屑捲曲折斷，不會纏在工件上','讓刀片比較輕','增加刀柄強度'],ans:0,why:'粗車切屑厚又長，斷屑槽讓切屑捲起來折斷。'},
+   {q:'依原圖，斷屑槽寬度和深度是多少？',opts:['寬 3 mm、深 0.8 mm','寬 0.8 mm、深 3 mm','寬 1 mm、深 1 mm'],ans:0,why:'原圖標示斷屑槽寬度 3 mm、深度 0.8 mm。'},
+   {q:'依原圖，邊斜角是幾度？',opts:['10°','8°','1°'],ans:0,why:'原圖放大圖標示邊斜角 10°；邊隙角和前隙角才是 8°。'},
+   {q:'依原圖，刀端角是幾度？',opts:['12°','1°','8°'],ans:0,why:'原圖上視圖標示 12° 刀端角；切邊角是 1°。'},
+   {q:'刀鼻磨成圓弧，主要好處是？',opts:['刀尖較強、車出的表面較光滑','切屑變長','刀具比較便宜'],ans:0,why:'尖刀尖容易崩，圓弧刀鼻較耐用，表面也較光滑。'}
+  ]
+
+ },
+ bRough:{
+  name:'碳化鎢內徑粗車刀',
+  source:'原圖標示：切邊角 3°、刀端角 10°、邊斜角 3°、邊隙角 3°、後斜角 3°、前隙角 10°；刀鼻半徑 R0.6（內孔精車刀 R0.3）；斷屑槽寬 2.5。',
+  colors:{insA:[205,210,214],insB:[205,210,214],b1:[78,138,206],b2:[78,138,206],shank:[150,160,170]},
+  params:[
+   {id:'E',name:'切邊角',def:3,min:0,max:20,step:1,view:'top',faces:['insA-end','insB-end','b1-end'],
+    desc:'從<b>上視圖</b>看，刀尖端切削刃（主切削刃）與<b>垂直基準線</b>的夾角，原圖 3°。'},
+   {id:'K',name:'刀端角',def:10,min:0,max:25,step:1,view:'top',faces:['insA-side','insB-side','b1-side','b2-side'],
+    desc:'從<b>上視圖</b>看，刀頭側邊與<b>水平基準線</b>（刀桿方向）的夾角，原圖 10°。讓刀頭側邊離開已車好的孔壁，避免摩擦。'},
+   {id:'NR',name:'刀鼻半徑',unit:' mm',def:.6,min:0,max:2,step:.1,view:'top',faces:['insA-nose','b1-nose'],
+    desc:'從<b>上視圖</b>看，刀尖圓弧的半徑。原圖：<b>內孔粗車刀 R0.6</b>、內孔精車刀 R0.3。粗車吃刀深、進給大，刀鼻大一點刀尖較強；精車用小刀鼻，切削力小、不易振動。'},
+   {id:'A',name:'邊斜角',def:3,min:-5,max:15,step:1,view:'front',faces:['insA-top'],
+    desc:'從<b>前視圖</b>看，刀面沿刀桿方向傾斜、與<b>水平基準線</b>的夾角，原圖 3°。'},
+   {id:'EC',name:'邊隙角',def:3,min:0,max:15,step:1,view:'front',faces:['insA-end','insB-end','b1-end'],
+    desc:'從<b>前視圖</b>看，刀尖端面與<b>垂直基準線</b>的夾角，原圖 3°。讓刀尖端面離開工件，避免摩擦。'},
+   {id:'GW',name:'斷屑槽寬度',unit:' mm',def:2.5,min:1,max:4,step:.5,view:'front',faces:['insA-top','insB-wall'],
+    desc:'斷屑槽從主切削刃到槽壁的寬度，原圖 2.5。原圖放大圖：刃口留 0.2 寬的刃帶，槽底是 R10 圓弧；本示意圖用平底槽表示。'},
+   {id:'GD',name:'斷屑槽深度',unit:' mm',def:1,min:.2,max:1.5,step:.1,view:'front',faces:['insB-wall'],src:'原圖標「1」（判讀為槽深，待確認）',
+    desc:'斷屑槽槽壁的高度。槽越深，切屑捲得越緊、越容易折斷。原圖放大圖旁標「1」，判讀為槽深 1，<b>待老師確認</b>。'},
+   {id:'B',name:'後斜角',def:3,min:-5,max:15,step:1,view:'end',faces:['insA-top'],
+    desc:'從<b>左側視圖</b>（正對刀尖）看，刀面與<b>水平基準線</b>的夾角，原圖 3°。'},
+   {id:'F',name:'前隙角',def:10,min:0,max:25,step:1,view:'end',faces:['b1-side','b2-side'],
+    desc:'從<b>左側視圖</b>看，刀尖下方的面與<b>垂直基準線</b>的夾角，原圖 10°。孔壁是圓弧，前隙角太小刀身下方會碰到孔壁。<b>試著把它調小，看左側視圖的孔壁。</b>'}
+  ],
+  groups:[{view:'top',title:'上視圖看得到',ids:['E','K','NR']},{view:'front',title:'前視圖看得到（含斷屑槽）',ids:['A','EC','GW','GD']},{view:'end',title:'左側視圖看得到（含孔壁）',ids:['B','F']}],
+  viewInfo:{
+   solid:'可以用滑鼠或手指<b>拖曳旋轉</b>。淺灰色是碳化鎢刀片，上面有一道<b>斷屑槽</b>（平行刀尖端的主切削刃）；橘色粗線是切削刃，刀尖是 R0.6 圓弧。',
+   top:'由上往下看，刀尖在左下角，是 R0.6 的圓弧。端刃和垂直虛線的夾角是<b>切邊角</b>；刀頭側邊和水平虛線的夾角是<b>刀端角</b>。',
+   front:'由前面看刀桿。刀面和水平虛線的夾角是<b>邊斜角</b>；刀尖端面和垂直虛線的夾角是<b>邊隙角</b>。刀片上的階梯是<b>斷屑槽</b>。',
+   end:'正對刀尖看，外面的灰色圓環代表<b>孔壁</b>。刀面和水平虛線的夾角是<b>後斜角</b>；刀尖下方的面和垂直虛線的夾角是<b>前隙角</b>。'
+  },
+  build(a){return TOOLS.boring.build(a)},
+  edges:[['EE','NR0','NR1','NR2','NR3','NR4','NR5','SE']],
+  ann:{
+   top:[{p:'E',at:'N',ref:[0,1,0],to:'EE',lab:'EE',off:[34,-26]},{p:'K',at:'N',ref:[1,0,0],to:'SX',lab:'SX',off:[40,30]}],
+   front:[{p:'A',at:'N',ref:[1,0,0],to:'AX',lab:'AX',off:[40,-40]},{p:'EC',at:'N',ref:[0,0,-1],to:'NB',lab:'NB',off:[-26,30]}],
+   end:[{p:'B',at:'N',ref:[0,1,0],to:'EE',lab:'EE',off:[-10,-30]},{p:'F',at:'N',ref:[0,0,-1],to:'NB',lab:'NB',off:[44,26]}]
+  },
+  callouts:[
+   {text:'碳化鎢刀片',face:'insB-land',off:[24,-70],brief:true},
+   {text:'斷屑槽',face:'insA-top',off:[-60,-44]},
+   {text:'刀鼻 R0.6',pt:m=>m.P.NR2,off:[-50,40]},
+   {text:'刀桿（圓棒）',pt:m=>[24,0,4.5],off:[20,-44],brief:true}
+  ],
+  under(...x){return TOOLS.boring.under(...x)},
+  over(kind,m,map,s,compact,fs,box,ctx){
+   let g=TOOLS.boring.over(kind,m,map,s,compact,fs,box);const v=state.vals,on=id=>state.active===id;
+   if(compact)return g;
+   const lab=(pt,dx,dy,text,hot)=>{const p=map(pt),lp=clampIn([p[0]+dx*box.w/360,p[1]+dy*box.w/360],textW(text,fs)+fs,fs*1.7,box);
+    return `<path d="M${f1(lp[0])} ${f1(lp[1])}L${f1(p[0])} ${f1(p[1])}" stroke="${hot?'#ffd27d':'#44d5dc'}" stroke-width="1.4"/>`+pill(lp[0],lp[1],text,fs,hot)};
+   if(kind==='top')g+=lab(m.P.NR2,-50,-44,'刀鼻半徑 R'+v.NR,on('NR'));
+   if(kind==='front'){const a=map(m.P.GF),b=map(m.P.GT),c=map(m.P.N);
+    g+=`<path d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}" stroke="#ffd27d" stroke-width="${on('GD')?4:2.5}"/><path d="M${f1(c[0])} ${f1(c[1]-14)}H${f1(a[0])}" stroke="${on('GW')?'#ffd27d':'#e9ecef'}" stroke-width="1.2"/>`;
+    g+=lab(add(m.P.GT,[0,0,0]),40,-14,'斷屑槽 寬 '+v.GW+' 深 '+v.GD,on('GW')||on('GD'));}
+   return g;
+  },
+  quiz:[
+   {q:'依原圖，內孔粗車刀的刀鼻半徑是多少？',opts:['R0.6','R0.3','R10'],ans:0,why:'原圖：內孔粗車刀 R0.6，內孔精車刀 R0.3。'},
+   {q:'內孔精車刀的刀鼻半徑為什麼比粗車刀小（R0.3）？',opts:['切削力小、不易振動，適合精車','讓刀子比較重','讓切屑比較厚'],ans:0,why:'精車吃刀淺，刀鼻小切削力小、比較不會振動。'},
+   {q:'依原圖，內徑粗車刀的前隙角是幾度？',opts:['10°','3°','6°'],ans:0,why:'原圖左側視圖標示前隙角 10°；其他幾個角大多是 3°。'},
+   {q:'依原圖，刀端角是幾度？',opts:['10°','3°','0.6°'],ans:0,why:'原圖上視圖標示刀端角 10°，切邊角 3°。'},
+   {q:'斷屑槽的寬度（原圖）是多少？',opts:['2.5','0.2','10'],ans:0,why:'原圖放大圖標示寬 2.5；0.2 是刃帶寬，R10 是槽底圓弧半徑。'},
+   {q:'想看「後斜角」和「前隙角」，要看哪一個視圖？',opts:['左側視圖（正對刀尖）','上視圖','前視圖'],ans:0,why:'原圖中圓形的那張（正對刀尖）標示後斜角 3°、前隙角 10°。'}
+  ]
+ }
+ // 之後新增：外徑車刀、螺紋車刀……照上面格式加一筆
+};
+
+const VIEWS={sheet:'四視圖總覽',solid:'立體圖',top:'上視圖',front:'前視圖',end:'左側視圖'};
+/* 螺紋車刀：刀面有後斜角時，刀面上兩切削刃的實際夾角 */
+function trueAngle(v){const t=d=>Math.tan(d*D2R),a=[1,t(v.A/2),-t(v.BR)],b=[1,-t(v.A/2),-t(v.BR)];return Math.acos(dot(a,b)/Math.hypot(...a)/Math.hypot(...b))/D2R}
+const SHEET_INFO='依原圖排列：左上立體圖、右上上視圖、左下左側視圖、右下前視圖。點任一格可放大。';
+/* 用三個平面求交點；hexa 用六個平面（x0,x1,y0,y1,z0,z1）組成一塊六面體，skip＝不畫的內部面 */
+function meet(a,b,c){const bc=cross(b.n,c.n),det=dot(a.n,bc);return mul(add(add(mul(bc,a.d),mul(cross(c.n,a.n),b.d)),mul(cross(a.n,b.n),c.d)),1/det)}
+/* convex：由一組平面（n·p ≤ d，n 朝外）圍成的凸多面體；可做圓棒（多個平面近似）。soft＝圓柱面，不畫接縫線 */
+function convex(P,pre,part,planes,skip){
+ const verts=[],L=planes.length;
+ for(let i=0;i<L;i++)for(let j=i+1;j<L;j++)for(let k=j+1;k<L;k++){
+  const A=planes[i],B=planes[j],C=planes[k];if(Math.abs(dot(A.n,cross(B.n,C.n)))<1e-9)continue;
+  const p=meet(A,B,C);if(!planes.every(q=>dot(q.n,p)<=q.d+1e-6))continue;
+  let v=verts.find(v=>Math.hypot(...sub(v.p,p))<1e-5);if(!v){v={p,on:new Set(),pl:new Set()};verts.push(v)}
+  [A,B,C].forEach(q=>{v.on.add(q.name);v.pl.add(q)});}
+ verts.forEach((v,i)=>{v.id=pre+i;P[v.id]=v.p});
+ const faces={},soft={};let fi=0;
+ planes.forEach(q=>{if(skip.includes(q.name))return;const vs=verts.filter(v=>v.pl.has(q));if(vs.length<3)return;
+  const c=avg(vs.map(v=>v.p)),u=nrm(sub(vs[0].p,c)),w=cross(q.n,u);
+  vs.sort((a,b)=>Math.atan2(dot(sub(a.p,c),w),dot(sub(a.p,c),u))-Math.atan2(dot(sub(b.p,c),w),dot(sub(b.p,c),u)));
+  const key=q.name+'#'+(fi++);faces[key]=vs.map(v=>v.id);if(q.soft)soft[key]=1;});
+ return {part,faces,soft,verts};
+}
+function hexa(P,pre,part,X,Y,Z,skip){
+ for(let i=0;i<2;i++)for(let j=0;j<2;j++)for(let k=0;k<2;k++)P[pre+i+j+k]=meet(X[i],Y[j],Z[k]);
+ const n=(i,j,k)=>pre+i+j+k,F={};
+ for(const s of [0,1]){F['x'+s]=[n(s,0,0),n(s,1,0),n(s,1,1),n(s,0,1)];F['y'+s]=[n(0,s,0),n(1,s,0),n(1,s,1),n(0,s,1)];F['z'+s]=[n(0,0,s),n(1,0,s),n(1,1,s),n(0,1,s)]}
+ skip.forEach(k=>delete F[k]);return {part,faces:F};
+}
+
+const ORDER=['carbide','groove','boring','bRough','thread','rough'];   // 刀具按鈕順序
+const state={tool:'carbide',vals:{},active:null,view:'sheet',exag:true,az:52,el:28};
+const tool=()=>TOOLS[state.tool];
+const param=id=>tool().params.find(p=>p.id===id);
+function shownVals(v){const o={};tool().params.forEach(p=>o[p.id]=(state.exag&&p.small?3:1)*v[p.id]);return o}
+
+/* ===== 投影 ===== */
+function camera(kind){
+ let f,up=[0,0,1];
+ if(kind==='top'){f=[0,0,-1];up=[0,1,0]}
+ else if(kind==='front')f=[0,1,0];
+ else if(kind==='end')f=[1,0,0];
+ else{const az=state.az*D2R,el=state.el*D2R;f=nrm([Math.sin(az)*Math.cos(el),Math.cos(az)*Math.cos(el),-Math.sin(el)])}
+ const r=nrm(cross(f,up));return {f,r,u:cross(r,f)};
+}
+const HI=[240,168,48];
+const LIGHT=nrm([-.35,-.55,.85]);
+function shade(c,k){return 'rgb('+c.map(v=>Math.round(Math.min(255,v*k))).join(',')+')'}
+function textW(s,fs){let w=0;for(const ch of s)w+=/[\x00-\x7f°]/.test(ch)?.6:1;return w*fs}
+function pill(x,y,text,fs,on){
+ const w=textW(text,fs)+fs*.9,h=fs*1.6;
+ return `<rect x="${f1(x-w/2)}" y="${f1(y-h/2)}" width="${f1(w)}" height="${f1(h)}" rx="${f1(h/2)}" fill="${on?'#f0a830':'#10161b'}" stroke="${on?'#ffe1a1':'#44d5dc'}" stroke-width="1.2"/><text x="${f1(x)}" y="${f1(y+fs*.36)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${on?'#1b1300':'#c8f6f8'}">${text}</text>`;
+}
+
+function clampIn(p,w,h,b){return [Math.max(b.x+w/2+4,Math.min(b.x+b.w-w/2-4,p[0])),Math.max(b.y+h/2+4,Math.min(b.y+b.h-h/2-22,p[1]))]}
+function renderView(kind,box,compact){
+ const T=tool(),cam=camera(kind),m=T.build(shownVals(state.vals));
+ const zero={};T.params.forEach(p=>zero[p.id]=Math.max(0,p.min));const ref=T.build(zero);
+ const pr=p=>[dot(p,cam.r),-dot(p,cam.u)];
+ const solid=kind==='solid',cut=!solid&&kind!=='end'&&ref.clipX;
+ let a=[1e9,1e9,-1e9,-1e9];Object.values(ref.P).concat(kind==='end'&&ref.fitEnd||[]).forEach(p=>{const q=pr(cut?[Math.min(p[0],cut),p[1],p[2]]:p);a=[Math.min(a[0],q[0]),Math.min(a[1],q[1]),Math.max(a[2],q[0]),Math.max(a[3],q[1])]});
+ const big=kind==='end'&&ref.fitEnd,ef=kind==='end'&&ref.endFit,fw=box.w*(solid?.74:big?.8:ef?ef.fw:.66),fh=box.h*(solid?.66:big?.8:ef?ef.fh:.5);
+ const s=Math.min(fw/(a[2]-a[0]),fh/(a[3]-a[1]));
+ const cx=box.x+box.w*(solid?.54:ef?ef.cx:.47)-s*(a[0]+a[2])/2,cy=box.y+box.h*(solid?.5:.46)-s*(a[1]+a[3])/2;
+ const map=p=>{const q=pr(p);return [cx+s*q[0],cy+s*q[1]]};
+ const unit=box.w/360,fs=compact?12.5:Math.min(17,11*unit);
+ const act=state.active?param(state.active):null,hot=new Set(act?act.faces:[]);
+ // 面：背面剔除＋由遠到近
+ const faces=[];
+ m.pieces.forEach(pc=>{const pcC=avg([].concat(...Object.values(pc.faces)).map(k=>m.P[k]));
+  for(const [nm0,ks] of Object.entries(pc.faces)){const nm=nm0.split('#')[0],soft=pc.soft&&pc.soft[nm0],pts=ks.map(k=>m.P[k]),c=avg(pts);
+   let n=nrm(cross(sub(pts[1],pts[0]),sub(pts[2],pts[0])));if(dot(n,sub(c,pcC))<0)n=mul(n,-1);
+   if(dot(n,cam.f)<-1e-4)faces.push({role:pc.part+'-'+nm,part:pc.part,pts,n,c,soft,d:dot(c,cam.f)});}});
+ faces.sort((p,q)=>q.d-p.d);
+ let g=T.under?T.under(kind,m,map,s,compact,fs):'',cx2=0;
+ if(cut){cx2=map([cut,0,0])[0];const id='clip-'+kind+(compact?'c':'');
+  g+=`<clipPath id="${id}"><rect x="${f1(box.x)}" y="${f1(box.y)}" width="${f1(cx2-box.x)}" height="${f1(box.h)}"/></clipPath><g clip-path="url(#${id})">`;}
+ const faceStr=(mp,lw)=>faces.map(fc=>{let col=T.colors[fc.part];if(hot.has(fc.role))col=col.map((v,i)=>v*.35+HI[i]*.65);
+  const k=.5+.55*Math.max(0,dot(fc.n,LIGHT))+(solid?0:.1),fl=shade(col,k);
+  return `<path d="M${fc.pts.map(p=>mp(p).map(f1).join(' ')).join('L')}Z" fill="${fl}" stroke="${fc.soft?fl:'#e3e9ed'}" stroke-width="${fc.soft?.8:lw}" stroke-linejoin="round"/>`;}).join('');
+ const edgeStr=(mp,lw)=>T.edges.map(ch=>`<path d="M${ch.map(k=>mp(m.P[k]).map(f1).join(' ')).join('L')}" fill="none" stroke-linejoin="round" stroke="#f0a830" stroke-width="${lw}" stroke-linecap="round"/>`).join('');
+ // 角度標註（mp＝投影函式，也用在放大圖）
+ const annStr=(an,mp,bx)=>{
+  const P=m.P[an.at],p=mp(P),q=mp(an.refTo?m.P[an.refTo]:add(P,an.ref)),on=state.active===an.p;
+  let rv=[q[0]-p[0],q[1]-p[1]];const rl=Math.hypot(rv[0],rv[1]);rv=[rv[0]/rl,rv[1]/rl];
+  const e=mp(m.P[an.to]),el=Math.hypot(e[0]-p[0],e[1]-p[1])||1,ev=[(e[0]-p[0])/el,(e[1]-p[1])/el];
+  const r=el*(an.rf||.62),a1=Math.atan2(rv[1],rv[0]);let d=Math.atan2(ev[1],ev[0])-a1;
+  while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+  const C=on?'#ffd27d':'#44d5dc',sw=compact?1.4:2;let o='';
+  o+=`<path d="M${f1(p[0])} ${f1(p[1])}L${f1(p[0]+rv[0]*r*1.3)} ${f1(p[1]+rv[1]*r*1.3)}" stroke="#9fb3bf" stroke-width="${sw*.8}" stroke-dasharray="5 4"/>`;
+  o+=`<path d="M${f1(p[0])} ${f1(p[1])}L${f1(e[0])} ${f1(e[1])}" stroke="#f0a830" stroke-width="${on?(compact?4:5.5):(compact?2.4:3.2)}" stroke-linecap="round"/>`;
+  if(Math.abs(d)>.002)o+=`<path d="M${f1(p[0]+rv[0]*r)} ${f1(p[1]+rv[1]*r)}A${f1(r)} ${f1(r)} 0 0 ${d>0?1:0} ${f1(p[0]+ev[0]*r)} ${f1(p[1]+ev[1]*r)}" fill="none" stroke="${C}" stroke-width="${on?sw*1.8:sw*1.3}"/>`;
+  const am=a1+d/2,mpt=[p[0]+Math.cos(am)*r,p[1]+Math.sin(am)*r],L=mp(m.P[an.lab]),pm=param(an.p),lt=an.text?an.text(state.vals):pm.name+' '+state.vals[an.p]+(pm.unit||'°');
+  const lp=clampIn([L[0]+an.off[0]*unit,L[1]+an.off[1]*unit],textW(lt,fs)+fs,fs*1.7,bx||box);
+  o+=`<path d="M${f1(lp[0])} ${f1(lp[1])}L${f1(mpt[0])} ${f1(mpt[1])}" stroke="${C}" stroke-width="${sw*.75}"/><circle cx="${f1(mpt[0])}" cy="${f1(mpt[1])}" r="${compact?2.2:3}" fill="${C}"/>`;
+  return o+pill(lp[0],lp[1],lt,fs,on);
+ };
+ g+=faceStr(map,compact?1.1:1.5);
+ if(cut){g+='</g>';const z0=ref.zmin||0,t=map(kind==='top'?[cut,ref.hw,ref.H]:[cut,0,ref.H]),bt=map(kind==='top'?[cut,-ref.hw,z0]:[cut,0,z0]),h=bt[1]-t[1],w=h*.09;
+  g+=`<path d="M${f1(cx2)} ${f1(t[1])}C${f1(cx2+w*2)} ${f1(t[1]+h*.25)} ${f1(cx2-w*2)} ${f1(t[1]+h*.25)} ${f1(cx2)} ${f1(t[1]+h*.5)}S${f1(cx2+w*2)} ${f1(t[1]+h*.75)} ${f1(cx2)} ${f1(bt[1])}" fill="none" stroke="#e3e9ed" stroke-width="${compact?1.1:1.5}"/>`;
+  g+=`<text x="${f1(cx2-4)}" y="${f1(bt[1]+(compact?13:fs))}" text-anchor="end" font-size="${compact?10.5:fs*.75}" fill="#858e96">刀柄（省略）</text>`;}
+ g+=edgeStr(map,compact?3.5:5);
+ (T.ann[kind]||[]).forEach(an=>g+=annStr(an,map));
+ if(T.over)g+=T.over(kind,m,map,s,compact,fs,box,{faceStr,edgeStr,annStr,pr,unit});
+ // 立體圖說明
+ if(solid){const vis=new Set(faces.map(f=>f.role));
+  T.callouts.forEach(co=>{if(compact&&!co.brief)return;let pt;
+   if(co.face){if(!vis.has(co.face))return;const fc=faces.find(f=>f.role===co.face);pt=fc.c}else pt=co.pt(m);
+   const p=map(pt),lp=clampIn([p[0]+co.off[0]*unit,p[1]+co.off[1]*unit],textW(co.text,fs)+8,fs*2.4,box);
+   g+=`<path d="M${f1(lp[0])} ${f1(lp[1])}L${f1(p[0])} ${f1(p[1])}" stroke="#c9d3da" stroke-width="1.2"/><circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="3" fill="#f0a830"/>`;
+   g+=`<text x="${f1(lp[0])}" y="${f1(lp[1]-5)}" text-anchor="middle" font-size="${fs}" fill="#e9ecef" stroke="#151b20" stroke-width="4" paint-order="stroke">${co.text}</text>`;});
+  if(!compact)g+=`<text x="${f1(box.x+box.w-12)}" y="${f1(box.y+24)}" text-anchor="end" font-size="${fs*.85}" fill="#858e96">⟲ 拖曳可旋轉</text>`;
+ }
+ if(!compact&&!solid&&state.exag&&(T.ann[kind]||[]).some(a=>param(a.p).small))g+=`<text x="${f1(box.x+box.w-12)}" y="${f1(box.y+box.h-12)}" text-anchor="end" font-size="${fs*.8}" fill="#ffd27d">小角度放大 3 倍顯示</text>`;
+ g+=`<text x="${f1(box.x+12)}" y="${f1(box.y+box.h-12)}" font-size="${compact?14:fs*1.05}" font-weight="700" fill="#aeb6bd">${VIEWS[kind]}</text>`;
+ return g;
+}
+
+/* ===== 畫面組裝 ===== */
+const fig=document.getElementById('fig');
+function narrow(){return document.getElementById('visual').clientWidth<560}
+function render(){
+ const nar=narrow();let W,H,body='';
+ if(state.view==='sheet'){
+  const cells=nar?[['solid',0,0],['top',0,230],['front',0,460],['end',0,690]]:[['solid',0,0],['top',360,0],['end',0,230],['front',360,230]];
+  W=nar?360:720;H=nar?920:460;
+  const act=state.active?param(state.active).view:null;
+  cells.forEach(([k,x,y])=>{const on=act===k||(act&&k==='solid');
+   body+=`<g class="cell" data-view="${k}"><rect class="cellframe" x="${x+4}" y="${y+4}" width="352" height="222" rx="10" fill="#151b20" stroke="${act===k?'#f0a830':'#2c353c'}" stroke-width="${act===k?2.5:1.5}"/>${renderView(k,{x:x+4,y:y+4,w:352,h:222},true)}</g>`;});
+ }else{W=nar?360:720;H=nar?300:440;body=`<rect width="${W}" height="${H}" fill="#151b20"/>`+renderView(state.view,{x:0,y:0,w:W,h:H},false)}
+ fig.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ fig.innerHTML=`<title id="figT">${tool().name}角度示意圖：${VIEWS[state.view]}</title>`+body;
+ fig.classList.toggle('drag',state.view==='solid');
+ fig.querySelectorAll('.cell').forEach(c=>c.addEventListener('click',()=>setView(c.dataset.view)));
+ const hasSmall=tool().params.some(p=>p.small);document.getElementById('exagRow').hidden=!hasSmall;
+ document.getElementById('note').innerHTML=(!hasSmall?'':state.exag?'<b style="color:#ffd27d">小角度（切邊角、邊隙角）已放大 3 倍顯示</b>，數字仍是實際角度。':'目前按實際角度繪圖，2° 的小角度不容易看出來，可勾選「小角度放大 3 倍顯示」。')+' 圖形為教學示意，不是按比例的製造圖。';
+}
+function setView(v){state.view=v;document.body.classList.toggle('single',v!=='sheet');document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===v)));render();details()}
+function details(){
+ const el=document.getElementById('details'),T=tool();
+ if(state.active){const p=param(state.active);
+  el.innerHTML=`<h2>${p.full||p.name}　<span style="color:#ffd27d">${state.vals[p.id]}${(p.unit||'°')}</span></h2><p>${typeof p.desc==='function'?p.desc(state.vals):p.desc}</p><div class="data"><span class="pill">${p.src?p.src+'（預設 '+p.def+(p.unit||'°')+'）':'原圖數值 '+p.def+(p.unit||'°')}</span><span class="pill on">在「${VIEWS[p.view]}」看</span></div>`;}
+ else el.innerHTML=`<h2>${VIEWS[state.view]}</h2><p>${state.view==='sheet'?SHEET_INFO:T.viewInfo[state.view]}</p><div class="data">${T.params.map(p=>`<span class="pill">${p.name} ${state.vals[p.id]}${(p.unit||'°')}</span>`).join('')}</div>`;
+}
+function buildUI(){
+ const T=tool();
+ state.vals={};state.active=null;T.params.forEach(p=>state.vals[p.id]=p.def);if(T.link)T.link('F',state.vals);
+ document.getElementById('toolbar').innerHTML='<span class="lab">刀具：</span>'+ORDER.map(k=>[k,TOOLS[k]]).map(([k,t])=>`<button class="tool" data-tool="${k}" aria-pressed="${k===state.tool}">${t.name}</button>`).join('')+'<span class="lab">（其他車刀陸續加入）</span>';
+ document.querySelectorAll('.tool').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tool===state.tool)return;state.tool=b.dataset.tool;buildUI();setView(state.view)}));
+ document.getElementById('sub').textContent=T.source;document.getElementById('reset').textContent=T.resetLabel||'恢復原圖數值';
+ document.getElementById('tabs').innerHTML=Object.entries(VIEWS).map(([k,n])=>`<button class="tab" data-view="${k}" aria-pressed="${k===state.view}">${n}</button>`).join('');
+ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{state.active=null;syncActive();setView(b.dataset.view)}));
+ document.getElementById('sliders').innerHTML=T.groups.map(g=>`<div class="group"><h3>${g.title}<button data-go="${g.view}">看${VIEWS[g.view]}</button></h3>${g.ids.map(id=>{const p=param(id);
+  return `<div class="slider" id="row-${id}"><label for="r-${id}">${p.name}<span><output id="o-${id}">${p.def}${(p.unit||'°')}</output><small>${p.src||'原圖 '+p.def+(p.unit||'°')}</small></span></label><input id="r-${id}" type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.def}"></div>`}).join('')}</div>`).join('');
+ document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{state.active=null;syncActive();setView(b.dataset.go)}));
+ T.params.forEach(p=>{const r=document.getElementById('r-'+p.id);
+  const on=()=>{state.vals[p.id]=Number(r.value);if(tool().link)tool().link(p.id,state.vals);state.active=p.id;
+   if((['top','front','end'].includes(state.view)||(state.view==='sheet'&&narrow()))&&state.view!==p.view)state.view=p.view;
+   syncActive();setView(state.view)};
+  r.addEventListener('input',on);r.addEventListener('focus',()=>{state.active=p.id;syncActive();render();details()});});
+ quiz.i=0;quiz.list=T.quiz;showQ();
+}
+function syncActive(){tool().params.forEach(p=>{document.getElementById('o-'+p.id).value=state.vals[p.id]+(p.unit||'°');document.getElementById('r-'+p.id).value=state.vals[p.id];document.getElementById('row-'+p.id).classList.toggle('on',state.active===p.id)})}
+document.getElementById('exag').addEventListener('change',e=>{state.exag=e.target.checked;render()});
+document.getElementById('reset').addEventListener('click',()=>{
+ const T=tool(),from={...state.vals},t0=performance.now();
+ const step=now=>{const k=Math.min(1,(now-t0)/450),e=1-Math.pow(1-k,3);
+  T.params.forEach(p=>state.vals[p.id]=k<1?Math.round((from[p.id]+(p.def-from[p.id])*e)*10)/10:p.def);if(T.link)T.link('F',state.vals);
+  syncActive();render();details();if(k<1)requestAnimationFrame(step)};
+ requestAnimationFrame(step);});
+/* 拖曳旋轉立體圖 */
+let drag=null;
+fig.addEventListener('pointerdown',e=>{if(state.view!=='solid')return;drag={x:e.clientX,y:e.clientY,az:state.az,el:state.el};fig.setPointerCapture(e.pointerId)});
+fig.addEventListener('pointermove',e=>{if(!drag)return;state.az=drag.az-(e.clientX-drag.x)*.45;state.el=Math.max(-20,Math.min(85,drag.el+(e.clientY-drag.y)*.35));render()});
+const endDrag=()=>drag=null;fig.addEventListener('pointerup',endDrag);fig.addEventListener('pointercancel',endDrag);
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(render,120)});
+
+/* ===== 快速檢核 ===== */
+const quiz={i:0,list:[]};
+function showQ(){const q=quiz.list[quiz.i],order=q.opts.map((o,i)=>i).sort(()=>Math.random()-.5);
+ document.getElementById('qText').textContent=`第 ${quiz.i+1}／${quiz.list.length} 題：${q.q}`;
+ document.getElementById('feedback').textContent='';document.getElementById('qNext').hidden=true;
+ const box=document.getElementById('qAns');box.innerHTML=order.map(i=>`<button data-i="${i}">${q.opts[i]}</button>`).join('');
+ box.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const ok=Number(b.dataset.i)===q.ans;
+  b.classList.add(ok?'ok':'no');document.getElementById('feedback').textContent=(ok?'答對了！':'再想想：')+q.why;
+  if(ok){box.querySelectorAll('button').forEach(x=>x.disabled=true);document.getElementById('qNext').hidden=false}}));}
+document.getElementById('qNext').addEventListener('click',()=>{quiz.i=(quiz.i+1)%quiz.list.length;showQ()});
+
+buildUI();setView('sheet');
+</script></body></html>

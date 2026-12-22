@@ -8,3 +8,7 @@
 !/robots.txt
 !/img/
 !/mill-sim-web/
+!/車刀角度教學/
+/車刀角度教學/*
+!/車刀角度教學/index.html
+!/img/cutter.svg
