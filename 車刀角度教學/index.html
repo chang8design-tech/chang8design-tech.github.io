@@ -165,8 +165,10 @@ const TOOLS={
   params:[
    {id:'E',name:'刀端角',full:'刀端角（前切邊角）',def:12,min:0,max:30,step:1,view:'top',faces:['ins-x0','b1-x0'],
     desc:'又叫<b>前切邊角</b>。從<b>上視圖</b>看，端切削刃與<b>垂直基準線</b>（和刀柄垂直）的夾角。讓端切削刃離開已車好的表面，避免摩擦；角度太大，刀尖變尖、強度變弱。'},
-   {id:'S',name:'側切邊角',def:0,min:0,max:20,step:1,view:'top',faces:['ins-y0','b1-y0','b2-y0'],
-    desc:'從<b>上視圖</b>看，側切削刃與<b>水平基準線</b>（刀柄方向）的夾角，原圖為 0°。加大時刀尖往內縮，切屑變薄變寬，但工件較容易被推開而振動。'},
+   {id:'S',name:'側切邊角',def:0,min:-5,max:20,step:1,view:'top',faces:['ins-y0','b1-y0','b2-y0'],
+    desc:'從<b>上視圖</b>看，側切削刃與<b>水平基準線</b>（刀柄方向）的夾角，原圖為 0°。加大時刀尖往內縮，切屑變薄變寬，但工件較容易被推開而振動；負值時刀尖往外凸出。'},
+   {id:'NR',name:'刀鼻半徑',unit:' mm',def:0,min:0,max:.4,step:.1,view:'top',faces:['ins-nose','b1-nose'],src:'原圖未標',
+    desc:'從<b>上視圖</b>看，刀尖磨成的小圓弧半徑。0 就是尖角；加大時刀尖較耐用、車出來的表面較光滑，但切削阻力變大、較容易振動。'},
    {id:'BR',name:'後斜角',def:0,min:-5,max:10,step:1,view:'front',faces:['ins-z1'],
     desc:'從<b>前視圖</b>看，刀面沿刀柄方向與<b>水平基準線</b>的夾角，原圖為 0°。正值切屑較容易流出；碳化鎢刀片硬但脆，常用 0° 或負值來保護刃口。'},
    {id:'EC',name:'前間隙角',def:7,min:0,max:15,step:1,view:'front',faces:['ins-x0','b1-x0'],
@@ -176,7 +178,7 @@ const TOOLS={
    {id:'SC',name:'邊間隙角',def:8,min:0,max:15,step:1,view:'end',faces:['ins-y0','b1-y0','b2-y0'],
     desc:'從<b>左側視圖</b>看，刀具側面與<b>垂直基準線</b>的夾角。讓側面離開工件，避免摩擦。'}
   ],
-  groups:[{view:'top',title:'上視圖看得到',ids:['E','S']},{view:'front',title:'前視圖看得到',ids:['EC','BR']},{view:'end',title:'左側視圖看得到',ids:['SR','SC']}],
+  groups:[{view:'top',title:'上視圖看得到',ids:['E','S','NR']},{view:'front',title:'前視圖看得到',ids:['EC','BR']},{view:'end',title:'左側視圖看得到',ids:['SR','SC']}],
   viewInfo:{
    solid:'可以用滑鼠或手指<b>拖曳旋轉</b>。淺灰色是碳化鎢刀片，橘色粗線是端切削刃和側切削刃。',
    top:'由上往下看，刀尖在左下角。端切削刃和垂直虛線的夾角是<b>刀端角</b>；側切削刃和水平虛線的夾角是<b>側切邊角</b>。',
@@ -195,24 +197,45 @@ const TOOLS={
     end:pl(cross(nose,eDir),N),side:pl(cross(nose,sDir),N),
     left:{n:[0,1,0],d:hw},right:{n:[0,1,0],d:-hw},bot:{n:[0,0,1],d:0},zH:{n:[0,0,1],d:H},
     xLi:{n:[1,0,0],d:Li},xLh:{n:[1,0,0],d:Lh},x2:{n:[1,0,0],d:x2}};
-   const P={};
-   return {P,clipX:Lh+6,hw,H,pieces:[
-    hexa(P,'A','ins',[Pl.end,Pl.xLi],[Pl.side,Pl.left],[Pl.ib,Pl.top],['z0','x1']),
-    hexa(P,'B','b1',[Pl.end,Pl.xLi],[Pl.side,Pl.left],[Pl.bot,Pl.ib],['z1','x1']),
-    hexa(P,'C','b2',[Pl.xLi,Pl.xLh],[Pl.side,Pl.left],[Pl.bot,Pl.zH],['x1']),
+   // 刀鼻圓弧：在端面與側面之間插入切平面（半徑 r，0＝尖角）
+   const out=(q,v)=>dot(q.n,v)<0?{n:mul(q.n,-1),d:-q.d}:q,endO=out(Pl.end,[-1,0,0]),sideO=out(Pl.side,[0,-1,0]);   // 法向量朝外
+   const r=a.NR||0,ne=nrm(endO.n),ns=nrm(sideO.n),Q=meet({n:ne,d:dot(ne,N)-r},{n:ns,d:dot(ns,N)-r},top),noseP=[];
+   for(let k=1;k<12;k++){const n=nrm(add(mul(ne,1-k/12),mul(ns,k/12)));noseP.push({n,d:dot(n,Q)+r,name:'nose',soft:true})}
+   const nm=(q,name,flip)=>({n:flip?mul(q.n,-1):q.n,d:flip?-q.d:q.d,name});
+   const xE=nm(endO,'x0'),yS=nm(sideO,'y0'),yL=nm(Pl.left,'y1'),xI=nm(Pl.xLi,'x1'),zB=nm(Pl.bot,'z0',1);
+   const P={},ins=convex(P,'A','ins',[nm(top,'z1'),nm(Pl.ib,'z0',1),xE,yS,yL,xI,...noseP],['z0','x1']);
+   const b1=convex(P,'B','b1',[nm(Pl.ib,'z1'),zB,xE,yS,yL,xI,...noseP],['z1','x1']);
+   const b2=convex(P,'C','b2',[nm(Pl.xLi,'x0',1),nm(Pl.xLh,'x1'),yS,yL,zB,nm(Pl.zH,'z1')],['x1']);
+   P.N=N;P.Q=Q;P.EE=meet(Pl.end,Pl.left,top);P.SE=meet(Pl.xLi,Pl.side,top);P.NB=meet(Pl.end,Pl.side,Pl.bot);
+   const seq=[Pl.end,...noseP,Pl.side];seq.slice(0,-1).forEach((q,i)=>P['NR'+i]=meet(top,q,seq[i+1]));
+   return {P,clipX:Lh+6,hw,H,pieces:[ins,b1,b2,
     hexa(P,'D','shank',[Pl.xLh,Pl.x2],[Pl.right,Pl.left],[Pl.bot,Pl.zH],[])
    ]};
   },
-  edges:[['A001','A011'],['A001','A101']],
+  edges:[['EE',...Array.from({length:12},(_,i)=>'NR'+i),'SE']],
   ann:{
-   top:[{p:'E',at:'A001',ref:[0,1,0],to:'A011',lab:'A011',off:[34,-26]},{p:'S',at:'A001',ref:[1,0,0],to:'A101',lab:'A101',off:[30,34]}],
-   front:[{p:'EC',at:'A001',ref:[0,0,-1],to:'B000',lab:'B000',off:[-24,28]},{p:'BR',at:'A001',ref:[1,0,0],to:'A101',lab:'A101',off:[40,-34]}],
-   end:[{p:'SR',at:'A001',ref:[0,1,0],to:'A011',lab:'A011',off:[-30,-30]},{p:'SC',at:'A001',ref:[0,0,-1],to:'B000',lab:'B000',off:[40,28]}]
+   top:[{p:'E',at:'N',ref:[0,1,0],to:'EE',lab:'EE',off:[34,-26]},{p:'S',at:'N',ref:[1,0,0],to:'SE',lab:'SE',off:[30,34]}],
+   front:[{p:'EC',at:'N',ref:[0,0,-1],to:'NB',lab:'NB',off:[-24,28]},{p:'BR',at:'N',ref:[1,0,0],to:'SE',lab:'SE',off:[40,-34]}],
+   end:[{p:'SR',at:'N',ref:[0,1,0],to:'EE',lab:'EE',off:[-30,-30]},{p:'SC',at:'N',ref:[0,0,-1],to:'NB',lab:'NB',off:[40,28]}]
+  },
+  over(kind,m,map,s,compact,fs,box,ctx){   // 上視圖右上角：刀鼻放大圖
+   if(kind!=='top')return '';
+   const v=state.vals,on=state.active==='NR',hc=on?'#ffd27d':'#e9ecef';let g='';
+   const R=box.h*(compact?.27:.3),ic=[box.x+box.w-R-(compact?10:18),box.y+R+(compact?10:16)],kI=R/.75;
+   const C0=add(m.P.N,[.3,.3,0]),q0=ctx.pr(C0),mapI=p=>{const q=ctx.pr(p);return [ic[0]+kI*(q[0]-q0[0]),ic[1]+kI*(q[1]-q0[1])]};
+   const id='nose'+(compact?'c':''),nm=map(m.P.NR6),hr=compact?7:10,dv=[ic[0]-nm[0],ic[1]-nm[1]],dl=Math.hypot(...dv);
+   g+=`<circle cx="${f1(nm[0])}" cy="${f1(nm[1])}" r="${hr}" fill="none" stroke="#c9d3da" stroke-width="1.3"/><path d="M${f1(nm[0]+dv[0]/dl*hr)} ${f1(nm[1]+dv[1]/dl*hr)}L${f1(ic[0]-dv[0]/dl*R)} ${f1(ic[1]-dv[1]/dl*R)}" stroke="#c9d3da" stroke-width="1.3"/>`;
+   g+=`<clipPath id="${id}"><circle cx="${f1(ic[0])}" cy="${f1(ic[1])}" r="${f1(R)}"/></clipPath><circle cx="${f1(ic[0])}" cy="${f1(ic[1])}" r="${f1(R)}" fill="#0f1418"/><g clip-path="url(#${id})">${ctx.faceStr(mapI,1.2)}${ctx.edgeStr(mapI,compact?3:4)}`;
+   const q=mapI(m.P.Q),a=mapI(m.P.NR6),t=v.NR>0?'R'+v.NR:'尖角（R0）';
+   if(v.NR>0)g+=`<circle cx="${f1(q[0])}" cy="${f1(q[1])}" r="2.5" fill="${hc}"/><path d="M${f1(q[0])} ${f1(q[1])}L${f1(a[0])} ${f1(a[1])}" stroke="${hc}" stroke-width="1.4" stroke-dasharray="4 3"/>`;
+   g+=`<text x="${f1(q[0])}" y="${f1(q[1]-10)}" text-anchor="middle" font-size="${fs}" font-weight="bold" fill="${hc}" stroke="#0f1418" stroke-width="3" paint-order="stroke">${t}</text></g>`;
+   g+=`<circle cx="${f1(ic[0])}" cy="${f1(ic[1])}" r="${f1(R)}" fill="none" stroke="${on?'#ffd27d':'#c9d3da'}" stroke-width="${on?2.5:1.5}"/><text x="${f1(ic[0]-R*.1)}" y="${f1(ic[1]+R*.78)}" text-anchor="middle" font-size="${fs*.8}" fill="${on?'#ffd27d':'#aeb6bd'}">放大圖</text>`;
+   return g;
   },
   callouts:[
    {text:'碳化鎢刀片',face:'ins-z1',off:[30,-70],brief:true},
-   {text:'端切削刃',pt:m=>avg([m.P.A001,m.P.A011]),off:[-56,-40]},
-   {text:'側切削刃',pt:m=>avg([m.P.A001,m.P.A101]),off:[-30,56]},
+   {text:'端切削刃',pt:m=>avg([m.P.N,m.P.EE]),off:[-56,-40]},
+   {text:'側切削刃',pt:m=>avg([m.P.N,m.P.SE]),off:[-30,56]},
    {text:'刀端面（前間隙角）',face:'b1-x0',off:[-60,60]},
    {text:'側面（邊間隙角）',face:'b2-y0',off:[40,66]},
    {text:'刀柄',face:'shank-z1',off:[34,-44],brief:true}
@@ -578,7 +601,7 @@ const TOOLS={
  // 之後新增：外徑車刀、螺紋車刀……照上面格式加一筆
 };
 
-const VIEWS={sheet:'四視圖總覽',solid:'立體圖',top:'上視圖',front:'前視圖',end:'左側視圖'};
+const VIEWS={solid:'立體圖',sheet:'四視圖總覽',top:'上視圖',front:'前視圖',end:'左側視圖'};
 /* 螺紋車刀：刀面有後斜角時，刀面上兩切削刃的實際夾角 */
 function trueAngle(v){const t=d=>Math.tan(d*D2R),a=[1,t(v.A/2),-t(v.BR)],b=[1,-t(v.A/2),-t(v.BR)];return Math.acos(dot(a,b)/Math.hypot(...a)/Math.hypot(...b))/D2R}
 const SHEET_INFO='依原圖排列：左上立體圖、右上上視圖、左下左側視圖、右下前視圖。點任一格可放大。';
@@ -608,7 +631,7 @@ function hexa(P,pre,part,X,Y,Z,skip){
 }
 
 const ORDER=['carbide','groove','boring','bRough','thread','rough'];   // 刀具按鈕順序
-const state={tool:'carbide',vals:{},active:null,view:'sheet',exag:true,az:52,el:28};
+const state={tool:'carbide',vals:{},active:null,view:'solid',exag:true,az:52,el:28};
 const tool=()=>TOOLS[state.tool];
 const param=id=>tool().params.find(p=>p.id===id);
 function shownVals(v){const o={};tool().params.forEach(p=>o[p.id]=(state.exag&&p.small?3:1)*v[p.id]);return o}
@@ -725,7 +748,7 @@ function buildUI(){
  const T=tool();
  state.vals={};state.active=null;T.params.forEach(p=>state.vals[p.id]=p.def);if(T.link)T.link('F',state.vals);
  document.getElementById('toolbar').innerHTML='<span class="lab">刀具：</span>'+ORDER.map(k=>[k,TOOLS[k]]).map(([k,t])=>`<button class="tool" data-tool="${k}" aria-pressed="${k===state.tool}">${t.name}</button>`).join('')+'<span class="lab">（其他車刀陸續加入）</span>';
- document.querySelectorAll('.tool').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tool===state.tool)return;state.tool=b.dataset.tool;buildUI();setView(state.view)}));
+ document.querySelectorAll('.tool').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tool===state.tool)return;state.tool=b.dataset.tool;buildUI();setView('solid')}));
  document.getElementById('sub').textContent=T.source;document.getElementById('reset').textContent=T.resetLabel||'恢復原圖數值';
  document.getElementById('tabs').innerHTML=Object.entries(VIEWS).map(([k,n])=>`<button class="tab" data-view="${k}" aria-pressed="${k===state.view}">${n}</button>`).join('');
  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{state.active=null;syncActive();setView(b.dataset.view)}));
@@ -765,5 +788,5 @@ function showQ(){const q=quiz.list[quiz.i],order=q.opts.map((o,i)=>i).sort(()=>M
   if(ok){box.querySelectorAll('button').forEach(x=>x.disabled=true);document.getElementById('qNext').hidden=false}}));}
 document.getElementById('qNext').addEventListener('click',()=>{quiz.i=(quiz.i+1)%quiz.list.length;showQ()});
 
-buildUI();setView('sheet');
+buildUI();setView('solid');
 </script></body></html>
