@@ -1851,9 +1851,10 @@ Object.assign(Demos, {
       if (!w || !n) { say('請先填姓名和班級座號。'); return $(w ? '#seat' : '#who').focus(); }
       const d = new Date(c.t1), p2 = (x) => String(x).padStart(2, '0');
       const t = [`機械加工丙級學科　${c.title}成績`, `姓名：${w}`, `班級座號：${n}`, `日期：${d.getFullYear()}/${p2(d.getMonth() + 1)}/${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`, `分數：${r.score} 分`, `答對 ${r.right} 題，答錯 ${r.wrong} 題，未答 ${r.blank} 題，用時約 ${m} 分鐘`, ...Object.keys(r.per).sort().map((s) => `${SUBJ[s]}：${r.per[s].right}／${r.per[s].n}`)].join('\n');
-      if (b.dataset.t === 'line') { say('正在打開 LINE，請選老師再按傳送。沒有打開的話，請用「複製文字」。'); window.open('https://line.me/R/share?text=' + encodeURIComponent(t), '_blank', 'noopener'); }
+      const phone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);   // 電腦不叫出 LINE 程式，改成複製後自己貼上
+      if (b.dataset.t === 'line' && phone) { say('正在打開 LINE，請選老師再按傳送。沒有打開的話，請用「複製文字」。'); location.href = 'https://line.me/R/share?text=' + encodeURIComponent(t); }
       else if (b.dataset.t === 'mail') { say('正在打開信箱，請填老師的信箱再寄出。沒有打開的話，請用「複製文字」。'); location.href = `mailto:?subject=${encodeURIComponent(`丙級學科成績 ${n} ${w}`)}&body=${encodeURIComponent(t.replace(/\n/g, '\r\n'))}`; }
-      else { const a = $('#telltext'); a.value = t; a.hidden = false; try { await navigator.clipboard.writeText(t); say('已複製，貼到 LINE 或信件就可以。'); } catch (x) { a.select(); say('請長按下面的文字，選「複製」。'); } }
+      else { const a = $('#telltext'); a.value = t; a.hidden = false; try { await navigator.clipboard.writeText(t); say(phone ? '已複製，貼到 LINE 或信件就可以。' : '已複製。請打開 LINE 或信箱，點老師的對話，按 Ctrl＋V 貼上再傳送。'); } catch (x) { a.select(); say(phone ? '請長按下面的文字，選「複製」。' : '請按 Ctrl＋C 複製下面的文字，再到 LINE 貼上。'); } }
     };
     $('#look').onclick = () => { c.i = 0; save(); go('#quiz'); };
     if (bad.length) $('#redo').onclick = () => start('practice', '重做錯題', Core.shuffle(bad, rnd));
