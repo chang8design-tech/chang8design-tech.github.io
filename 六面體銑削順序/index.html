@@ -122,6 +122,14 @@ button.item{padding:0;text-align:left}
 .axes canvas{aspect-ratio:360/300}.axes .dial{font-variant-numeric:tabular-nums}@media (max-width:620px){.axes .ang{grid-column:1/-1}}
 .bit canvas,.turret canvas{aspect-ratio:360/300}.bit canvas{cursor:default;touch-action:auto}.grid2>div{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}.grid2 button,.grid2 button:first-child,.grid2 button:last-child{border-radius:8px;margin:0;padding:6px 4px}.tri button{white-space:normal;line-height:1.3}.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.btns button{padding:7px 4px;font-size:16px}
 @media (max-width:620px){.bit .ang,.turret .ang,.btns,.bit #run{grid-column:1/-1}.bit .grid2>div,.turret .grid2>div{grid-template-columns:repeat(3,1fr)}.bit .grid2 button,.turret .grid2 button{font-size:15px;white-space:normal;line-height:1.25}}
+@media (max-width:620px){.mtype .grid2>div{grid-template-columns:repeat(4,1fr)}}
+.ltype canvas{aspect-ratio:360/270}.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0 0 10px;padding:0}.flow li{padding:6px 0;text-align:center;border-radius:8px;background:#eef1f4}.flow .now{background:var(--act);color:#fff;font-weight:bold}
+.btns button[aria-pressed=true]{background:var(--act);border-color:var(--act);color:#fff;font-weight:bold}#demo .rough .calc{margin:0 0 8px;padding:8px 12px;background:#f2f4f6;font-variant-numeric:tabular-nums}.rough .seg{grid-column:1/-1}@media (max-width:620px){.rough #run{grid-column:1/-1}}
+.hole .seg{grid-column:1/-1}@media (max-width:620px){#demo .tabs button{white-space:nowrap}}
+.vise .seg{grid-column:1/-1}#demo .vise .calc{margin:0 0 8px;padding:8px 12px;background:#f2f4f6}
+.two .seg{grid-column:1/-1}#demo .two .calc{margin:0 0 8px;padding:8px 12px;background:#f2f4f6;font-variant-numeric:tabular-nums}@media (max-width:620px){.two .seg>div button{padding-left:4px;padding-right:4px;font-size:15px}}
+/* 操作畫面固定在上方、保留捲軸位置，說明區高度只增不減，操作時才不會跳動 */
+#demo{margin-top:3dvh;margin-bottom:auto;scrollbar-gutter:stable;overflow-anchor:none}.solo #demo{margin-top:0;scrollbar-gutter:auto}#demo-box .say{min-height:var(--say,0);align-content:start}
 </style>
 </head>
 <body class="solo">
@@ -175,10 +183,10 @@ const Kit3 = (g, o) => {
   const pj = ([x, y, z]) => { const a = x * Math.cos(c.az) - z * Math.sin(c.az), b = x * Math.sin(c.az) + z * Math.cos(c.az); return [o.ox + a * o.K, o.oy - (y * Math.cos(c.el) - b * Math.sin(c.el)) * o.K]; };
   function face(p0, col, line) { const ps = p0.map(M), q = ps.map(pj); let ar = 0; q.forEach((p, i) => { const n = q[(i + 1) % q.length]; ar += p[0] * n[1] - n[0] * p[1]; }); if (ar > -.02) return; const n = cross(sub(ps[1], ps[0]), sub(ps[2], ps[1])), l = Math.hypot(...n) || 1, f = .72 + .28 * Math.max(0, (-.35 * n[0] + .85 * n[1] + .4 * n[2]) / l) + .06 * n[2] / l; g.beginPath(); q.forEach((p) => g.lineTo(...p)); g.closePath(); g.fillStyle = shade(col, f); g.fill(); g.strokeStyle = line === null ? shade(col, f) : 'rgba(30,34,38,.55)'; g.lineWidth = .9; g.lineJoin = 'round'; g.stroke(); }
   function prism(poly, w0, w1, X, col, line) { const F = poly.map(([u, v]) => X(u, v, w1)), B = poly.map(([u, v]) => X(u, v, w0)); face(B.slice().reverse(), col, line); poly.forEach((_, i) => { const j = (i + 1) % poly.length; face([F[i], B[i], B[j], F[j]], col, line); }); face(F, col); }
-  const disc = (R) => [...Array(26)].map((_, i) => [R * Math.cos(i / 13 * Math.PI), R * Math.sin(i / 13 * Math.PI)]);
+  const disc = (R, n = 26) => [...Array(n)].map((_, i) => [R * Math.cos(i * 2 / n * Math.PI), R * Math.sin(i * 2 / n * Math.PI)]);
   const K = { cam: c, at: (f) => { M = f || ((p) => p); }, pt: (p) => pj(M(p)),
     box: (x0, x1, y0, y1, z0, z1, col) => prism([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], z0, z1, (u, v, w) => [u, v, w], col),
-    tubeY: (x, z, R, y0, y1, col) => prism(disc(R), y0, y1, (u, v, w) => [x + u, w, z - v], col, null), tubeZ: (x, y, R, z0, z1, col) => prism(disc(R), z0, z1, (u, v, w) => [x + u, y + v, w], col, null),
+    tubeY: (x, z, R, y0, y1, col, n) => prism(disc(R, n), y0, y1, (u, v, w) => [x + u, w, z - v], col, n ? 1 : null), tubeZ: (x, y, R, z0, z1, col) => prism(disc(R), z0, z1, (u, v, w) => [x + u, y + v, w], col, null),
     label: (t, p, col, al = 'center', size = 13) => { const [x, y] = K.pt(p); text2(g, t, x, y, col, al, size); }, arrow: (ps, two) => arrow2(g, ps.map(K.pt), two) };
   return K;
 };
@@ -187,6 +195,25 @@ const text2 = (g, t, x, y, col = '#1f2529', al = 'center', size = 13) => { g.fon
 const arrow2 = (g, q, two, col = '#e0382c') => { const n = q.length, head = ([x, y], [u, v]) => { const r = Math.atan2(y - v, x - u); g.beginPath(); g.moveTo(x + 8 * Math.cos(r), y + 8 * Math.sin(r)); for (const s of [2.1, -2.1]) g.lineTo(x + 7 * Math.cos(r + s), y + 7 * Math.sin(r + s)); g.closePath(); }; for (const [w, c] of [[7, '#fff'], [3.2, col]]) { g.strokeStyle = g.fillStyle = c; g.lineWidth = w; g.lineJoin = 'round'; g.beginPath(); q.forEach((p) => g.lineTo(...p)); g.stroke(); for (const [a, b] of [[q[n - 1], q[n - 2]], ...(two ? [[q[0], q[1]]] : [])]) { head(a, b); if (w > 5) { g.lineWidth = 4; g.stroke(); } g.fill(); } } };
 /* 畫布大小跟著畫面；回傳停止函式 */
 const fit2 = (cv, VW, VH, draw) => { const f = () => { const d = Math.min(3, devicePixelRatio || 1), w = cv.clientWidth; if (!w) return; cv.width = Math.round(w * d); cv.height = Math.round(w * d * VH / VW); draw(); }, ro = new ResizeObserver(f); ro.observe(cv); f(); return () => ro.disconnect(); };
+/* 平面圖的畫筆 */
+const Pen2 = (g) => {
+  const P = { path: (ps, c, l, w = 1.4, shut = true) => { g.beginPath(); ps.forEach((p) => g.lineTo(...p)); if (shut) g.closePath(); if (c) { g.fillStyle = c; g.fill(); } if (l) { g.strokeStyle = l; g.lineWidth = w; g.stroke(); } }, line: (ps, c = '#3b464e', w = 1.4, d = []) => { g.setLineDash(d); P.path(ps, null, c, w, false); g.setLineDash([]); }, rect: (x, y, w, h, c, l = '#3b464e', k = 1.3) => P.path([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], c, l, k),
+    circ: (x, y, r, c, l = '#3b464e', w = 1.4, d = []) => { g.beginPath(); g.arc(x, y, r, 0, 7); if (c) { g.fillStyle = c; g.fill(); } if (l) { g.setLineDash(d); g.strokeStyle = l; g.lineWidth = w; g.stroke(); g.setLineDash([]); } }, arc: (x, y, r, a, b, c, w = 2) => { g.beginPath(); g.arc(x, y, r, a, b, b < a); g.strokeStyle = c; g.lineWidth = w; g.stroke(); }, tx: (...a) => text2(g, ...a), arrow: (...a) => arrow2(g, ...a), clip: (ps, f) => { g.save(); g.beginPath(); ps.forEach((p) => g.lineTo(...p)); g.closePath(); g.clip(); f(); g.restore(); },
+    hatch: (x, y, w, h, c = '#c3ced6') => { P.rect(x, y, w, h, c, null); P.clip([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], () => { for (let i = -h; i < w; i += 11) P.line([[x + i, y + h], [x + i + h, y]], 'rgba(59,70,78,.25)', 1); }); }, arcArrow: (x, y, r, a, b, c) => arrow2(g, [...Array(13)].map((_, i) => { const w = a + (b - a) * i / 12; return [x + r * Math.cos(w), y + r * Math.sin(w)]; }), false, c) };
+  return P;
+};
+/* 分頁式平面操作畫面的骨架。c：aria、tabs、state、lab（滑桿文字）、ctrl／say／draw（每個分頁一個函式）、act（按鈕 id→動作）、change（設定改變時）、tick（連續動作，回傳 true 重畫） */
+const Tabs2 = (box, preset, T, c) => {
+  T = Object.fromEntries(Object.entries(T).map(([k, v]) => [k, rich2(v)])); const VW = 360, VH = 300, still = matchMedia('(prefers-reduced-motion: reduce)').matches, s = { tab: Object.keys(c.tabs)[0], ...c.state, ...preset }, e = { t: 1, ph: 0, still }; let last = 0, raf = 0;
+  box.innerHTML = `<div class="tabs" role="tablist">${Object.entries(c.tabs).map(([k, n]) => `<button type="button" role="tab" data-tab="${k}">${n}</button>`).join('')}</div><div class="climb hex bit two"><div class="stage"><canvas role="img" aria-label="${c.aria}"></canvas></div><div class="ctrl"></div></div><p class="dim small">${T.foot}</p>`;
+  const cv = box.querySelector('canvas'), g = cv.getContext('2d'), P = Pen2(g), $b = (q) => box.querySelector(q), para = (k, x) => `<p class="${k}">${x}</p>`, H = { bt: (id, n, k = '', off) => `<button type="button" id="${id}" class="${k}" ${off ? 'disabled' : ''}>${n}</button>`, btns: (...x) => `<div class="btns">${x.join('')}</div>`, seg: (k, n, o) => `<div class="seg" role="group" aria-label="${n}"><span>${n}</span><div>${o.map(([v, m]) => `<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${String(s[k]) === String(v)}">${m}</button>`).join('')}</div></div>`, pick: (k, o) => `<div class="seg grid2"><div>${o.map(([v, m]) => `<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${String(s[k]) === String(v)}">${m}</button>`).join('')}</div></div>`, sl: (k, a, b, st = 1) => `<label class="ang" data-n="${k}"><span></span><input type="range" min="${a}" max="${b}" step="${st}" value="${s[k]}"></label>`, h: (x) => `<h3>${x}</h3>`, ok: (x) => para('good', '✓ ' + x), no: (x) => para('bad', '✗ ' + x), txt: (x) => para('txt', x), tip: (x) => para('tip', x), calc: (x) => para('calc', x), T };
+  const ease = (v) => v * v * (3 - 2 * v), draw = () => { const k = cv.width / VW; g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, VW, VH); g.lineCap = 'butt'; g.lineJoin = 'round'; c.draw[s.tab](g, s, P, { ...e, a: ease(e.t) }); }, say = () => { box.querySelectorAll('.ang').forEach((x) => { x.querySelector('span').textContent = c.lab[x.dataset.n](s); }); $b('.say').innerHTML = c.say[s.tab](s, H, e); }, play = () => { e.t = still ? 1 : 0; };
+  const ui = () => { box.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === s.tab)); $b('.ctrl').innerHTML = c.ctrl[s.tab](s, H) + '<div class="say" role="status"></div>'; say(); draw(); };
+  const step = (n) => { const dt = Math.min(.05, (n - last) / 1000 || 0); last = n; raf = requestAnimationFrame(step); let ch = false; if (e.t < 1) { e.t = Math.min(1, e.t + dt / (c.dur || .9)); ch = true; if (e.t >= 1 && c.done) { c.done(s, e); ui(); } } if (c.tick && c.tick(s, e, dt, still)) ch = true; if (ch) draw(); };
+  box.onclick = (ev) => { const b = ev.target.closest('button'); if (!b || b.disabled) return; const i = b.id; if (b.dataset.tab) { s.tab = b.dataset.tab; c.change?.('tab', s, e); play(); } else if (b.dataset.k) { const v = b.dataset.v; s[b.dataset.k] = isNaN(v) ? v : +v; c.change?.(b.dataset.k, s, e); play(); } else if (c.act[i]) c.act[i](s, e, play); else return; ui(); if (i) $b('#' + i)?.focus({ preventScroll: true }); };
+  box.oninput = (ev) => { const k = ev.target.closest('.ang').dataset.n; s[k] = +ev.target.value; c.change?.(k, s, e); say(); draw(); };
+  ui(); const un = fit2(cv, VW, VH, draw); raf = requestAnimationFrame(step); return () => { cancelAnimationFrame(raf); un(); box.onclick = box.oninput = null; };
+};
 Object.assign(Demos, {
   /* 六面體：1-4、2-3、5-6 是相對的面。工件座標 x＝2/3 面方向、y＝1/4 面方向、z＝5/6 面方向 */
   hex(box, preset, T) {
