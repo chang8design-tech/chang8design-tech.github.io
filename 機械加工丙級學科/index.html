@@ -120,6 +120,8 @@ button.item{padding:0;text-align:left}
 @media (max-width:620px){.rpm .ctrl .seg,.rpm .ctrl .num,.rpm .ask,.rpm .ans{grid-column:1/-1}.rpm .ctrl #run{grid-column:1/-1}}
 .rpm .wide{grid-column:1/-1}
 .axes canvas{aspect-ratio:360/300}.axes .dial{font-variant-numeric:tabular-nums}@media (max-width:620px){.axes .ang{grid-column:1/-1}}
+.bit canvas,.turret canvas{aspect-ratio:360/300}.bit canvas{cursor:default;touch-action:auto}.grid2>div{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}.grid2 button,.grid2 button:first-child,.grid2 button:last-child{border-radius:8px;margin:0;padding:6px 4px}.tri button{white-space:normal;line-height:1.3}.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.btns button{padding:7px 4px;font-size:16px}
+@media (max-width:620px){.bit .ang,.turret .ang,.btns,.bit #run{grid-column:1/-1}.bit .grid2>div,.turret .grid2>div{grid-template-columns:repeat(3,1fr)}.bit .grid2 button,.turret .grid2 button{font-size:15px;white-space:normal;line-height:1.25}}
 </style>
 </head>
 <body>
@@ -179,6 +181,25 @@ button.item{padding:0;text-align:left}
    T＝說明文字，來自 網頁\互動畫面.json（老闆在後台改），**粗體** */
 const rich2 = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const Demos = {};
+/* 簡易 3D：凸面柱體、背面不畫，由遠到近依序呼叫。x＝右、y＝上、z＝朝操作者；at(f) 之後畫的點都先經過 f（用來旋轉零件） */
+const Kit3 = (g, o) => {
+  let M = (p) => p; const c = { az: o.az, el: o.el }, sub = (a, b) => a.map((v, i) => v - b[i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const shade = (h, f) => { const n = parseInt(h.slice(1), 16); return `rgb(${[n >> 16, n >> 8 & 255, n & 255].map((v) => Math.min(255, Math.round(v * f))).join()})`; };
+  const pj = ([x, y, z]) => { const a = x * Math.cos(c.az) - z * Math.sin(c.az), b = x * Math.sin(c.az) + z * Math.cos(c.az); return [o.ox + a * o.K, o.oy - (y * Math.cos(c.el) - b * Math.sin(c.el)) * o.K]; };
+  function face(p0, col, line) { const ps = p0.map(M), q = ps.map(pj); let ar = 0; q.forEach((p, i) => { const n = q[(i + 1) % q.length]; ar += p[0] * n[1] - n[0] * p[1]; }); if (ar > -.02) return; const n = cross(sub(ps[1], ps[0]), sub(ps[2], ps[1])), l = Math.hypot(...n) || 1, f = .72 + .28 * Math.max(0, (-.35 * n[0] + .85 * n[1] + .4 * n[2]) / l) + .06 * n[2] / l; g.beginPath(); q.forEach((p) => g.lineTo(...p)); g.closePath(); g.fillStyle = shade(col, f); g.fill(); g.strokeStyle = line === null ? shade(col, f) : 'rgba(30,34,38,.55)'; g.lineWidth = .9; g.lineJoin = 'round'; g.stroke(); }
+  function prism(poly, w0, w1, X, col, line) { const F = poly.map(([u, v]) => X(u, v, w1)), B = poly.map(([u, v]) => X(u, v, w0)); face(B.slice().reverse(), col, line); poly.forEach((_, i) => { const j = (i + 1) % poly.length; face([F[i], B[i], B[j], F[j]], col, line); }); face(F, col); }
+  const disc = (R) => [...Array(26)].map((_, i) => [R * Math.cos(i / 13 * Math.PI), R * Math.sin(i / 13 * Math.PI)]);
+  const K = { cam: c, at: (f) => { M = f || ((p) => p); }, pt: (p) => pj(M(p)),
+    box: (x0, x1, y0, y1, z0, z1, col) => prism([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], z0, z1, (u, v, w) => [u, v, w], col),
+    tubeY: (x, z, R, y0, y1, col) => prism(disc(R), y0, y1, (u, v, w) => [x + u, w, z - v], col, null), tubeZ: (x, y, R, z0, z1, col) => prism(disc(R), z0, z1, (u, v, w) => [x + u, y + v, w], col, null),
+    label: (t, p, col, al = 'center', size = 13) => { const [x, y] = K.pt(p); text2(g, t, x, y, col, al, size); }, arrow: (ps, two) => arrow2(g, ps.map(K.pt), two) };
+  return K;
+};
+/* 白邊文字、紅色箭頭（可以是折線） */
+const text2 = (g, t, x, y, col = '#1f2529', al = 'center', size = 13) => { g.font = `bold ${size}px "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif`; g.textAlign = al; g.textBaseline = 'middle'; g.lineWidth = 3.5; g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.92)'; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); };
+const arrow2 = (g, q, two, col = '#e0382c') => { const n = q.length, head = ([x, y], [u, v]) => { const r = Math.atan2(y - v, x - u); g.beginPath(); g.moveTo(x + 8 * Math.cos(r), y + 8 * Math.sin(r)); for (const s of [2.1, -2.1]) g.lineTo(x + 7 * Math.cos(r + s), y + 7 * Math.sin(r + s)); g.closePath(); }; for (const [w, c] of [[7, '#fff'], [3.2, col]]) { g.strokeStyle = g.fillStyle = c; g.lineWidth = w; g.lineJoin = 'round'; g.beginPath(); q.forEach((p) => g.lineTo(...p)); g.stroke(); for (const [a, b] of [[q[n - 1], q[n - 2]], ...(two ? [[q[0], q[1]]] : [])]) { head(a, b); if (w > 5) { g.lineWidth = 4; g.stroke(); } g.fill(); } } };
+/* 畫布大小跟著畫面；回傳停止函式 */
+const fit2 = (cv, VW, VH, draw) => { const f = () => { const d = Math.min(3, devicePixelRatio || 1), w = cv.clientWidth; if (!w) return; cv.width = Math.round(w * d); cv.height = Math.round(w * d * VH / VW); draw(); }, ro = new ResizeObserver(f); ro.observe(cv); f(); return () => ro.disconnect(); };
 /* 順銑與逆銑 */
 /* 臥式銑床（平銑刀），從側面看 */
 const climbH = (box, preset, T) => {
@@ -833,7 +854,7 @@ Object.assign(Demos, {
       const ok = a === q.ans;
       h += `<p class="verdict ${ok ? 'ok' : 'no'}" role="status">${ok ? '✓ 答對了' : `✗ ${a ? '答錯了' : '沒有作答'}，答案是 ${MARK[q.ans - 1]}`}</p>
         <div class="exp"><h3>解答說明</h3>${q.exp ? `<p>${rich(q.exp)}</p>` : '<p class="dim">詳解更新中</p>'}</div>`;
-      if (q.items) h += `<div class="exp"><h3>${q.demo ? '動手操作' : '看實物'}</h3><div class="items">${q.items.map((k) => { const t = DATA.items[k]; if (t.demo) return `<button type="button" class="item shot" data-demo="${k}" data-id="${id}"><img src="${t.src}" alt=""><span>${t.name}<small>打開操作畫面</small></span></button>`; return `<a class="item ${t.shot ? 'shot' : ''}" href="${t.url}" target="_blank" rel="noopener"><img src="${t.src}" alt="${t.name}"><span>${t.name}<small>${t.shot ? '打開教材' : '打開手工具圖鑑'}</small></span></a>`; }).join('')}</div></div>`;
+      if (q.items) h += `<div class="exp"><h3>${q.demo ? '動手操作' : '看實物'}</h3><div class="items">${q.items.map((k) => { const t = DATA.items[k]; if (t.demo) return `<button type="button" class="item shot" data-demo="${k}" data-id="${id}"><img src="${t.src}" alt=""><span>${t.name}<small>${t.draft ? '還沒上線，只有後台看得到' : '打開操作畫面'}</small></span></button>`; return `<a class="item ${t.shot ? 'shot' : ''}" href="${t.url}" target="_blank" rel="noopener"><img src="${t.src}" alt="${t.name}"><span>${t.name}<small>${t.shot ? '打開教材' : '打開手工具圖鑑'}</small></span></a>`; }).join('')}</div></div>`;
     }
     return h + `<p class="src">${source(id)}</p></section>`;
   }
