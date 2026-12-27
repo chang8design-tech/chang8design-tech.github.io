@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1e2226">
+<title>六面體銑削順序</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23f0a830'/%3E%3Ccircle cx='8' cy='8' r='2.5' fill='%231e2226'/%3E%3C/svg%3E">
+<style>:root{--bg:#f2f4f6;--card:#fff;--line:#d5dade;--ink:#1f2529;--dim:#5b6770;--head:#1e2226;--amber:#f0a830;--act:#1c5d99;--actbg:#e8f1f9;--ok:#1b7a43;--okbg:#e5f5ec;--no:#b3261e;--nobg:#fdeceb}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 16px;min-height:44px}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.primary{background:var(--act);border-color:var(--act);color:#fff;font-weight:bold}
+.top{position:sticky;top:0;z-index:5;background:var(--head);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:6px 16px;min-height:52px}
+.top button{background:none;border:0;color:var(--amber);font-size:19px;font-weight:bold;padding:4px 0}
+#timer{font-size:21px;font-weight:bold;font-variant-numeric:tabular-nums}
+#timer.low{color:#ff9a90}
+main{max-width:860px;margin:0 auto;padding:18px 14px 60px}
+h1{font-size:25px;margin:4px 0 12px;line-height:1.35}
+h2{font-size:20px;margin:28px 0 10px}
+.dim{color:var(--dim)}.small{font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.modes{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}
+.modes button{text-align:left;padding:14px 16px;border-radius:12px;line-height:1.45}
+.modes b{display:block;font-size:20px}
+.modes .primary{font-weight:normal}
+.units{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.unit{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:11px 16px}
+.unit:last-child{border-bottom:0}
+.unit .bar{grid-column:1/-1;height:5px;background:#e6eaed;border-radius:3px;overflow:hidden}
+.unit .bar i{display:block;height:100%;background:var(--ok)}
+.num{font-variant-numeric:tabular-nums;color:var(--dim);font-size:15px;align-self:center}
+input[type=number]{width:84px;min-height:44px;border:1px solid #9aa5ad;border-radius:8px;padding:6px 10px;background:#fff}
+fieldset{border:1px solid var(--line);border-radius:12px;background:var(--card);margin:0 0 14px;padding:14px 16px}
+legend{font-weight:bold;padding:0 6px}
+.bar-top{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.bar-top h1{font-size:19px;margin:0}
+.q{margin-bottom:16px}
+.stem{font-size:19px;margin:4px 0 14px}
+.stem .n{font-weight:bold;margin-right:6px}
+.opt{display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin:8px 0;padding:10px 14px;font-size:18px;line-height:1.5}
+.opt .k{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid #8b979f;display:grid;place-items:center;font-size:15px;font-weight:bold;background:#fff;color:var(--ink)}
+.opt>span:last-child{flex:1;min-width:0}
+.opt:disabled{opacity:1}
+.opt.sel{border-color:var(--act);background:var(--actbg)}.opt.sel .k{background:var(--act);border-color:var(--act);color:#fff}
+.opt.right{border-color:var(--ok);background:var(--okbg)}.opt.right .k{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.wrong{border-color:var(--no);background:var(--nobg)}.opt.wrong .k{background:var(--no);border-color:var(--no);color:#fff}
+.verdict{font-weight:bold;font-size:18px;margin:14px 0 0}.verdict.ok{color:var(--ok)}.verdict.no{color:var(--no)}
+.exp{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.exp h3{font-size:16px;margin:0 0 4px}.exp p{margin:0;white-space:pre-line}
+.items{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}
+.item{width:190px;border:1px solid var(--line);border-radius:10px;overflow:hidden;color:var(--ink);text-decoration:none;background:#fff}
+.item img{display:block;width:100%;aspect-ratio:16/10;object-fit:contain;background:#eef1f3}
+.item.shot img{object-fit:cover}
+.item span{display:block;padding:7px 10px 9px;line-height:1.4}
+.item small{color:var(--act);display:block;font-size:14px}
+.src{color:var(--dim);font-size:14px;margin:14px 0 0}
+img.sym{vertical-align:middle;max-width:100%}
+img.fig{vertical-align:middle;max-width:100%;height:auto;margin:4px 6px}
+img.fig.block{display:block;margin:12px 0 4px}
+.tol i{font-style:normal}
+.opt img{mix-blend-mode:multiply}
+sup,sub{font-size:.7em;line-height:0}
+.tol{display:inline-flex;align-items:center;vertical-align:middle}.tol span{display:inline-grid;font-size:.68em;line-height:1.15;margin-left:2px}
+.nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.jump{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
+.jump button{padding:0;min-height:44px;font-size:15px;font-variant-numeric:tabular-nums}
+.jump .done{background:var(--actbg);border-color:var(--act)}
+.jump .r{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.jump .w{background:var(--nobg);border-color:var(--no);color:var(--no)}
+.jump .cur{outline:3px solid var(--amber);outline-offset:-1px;font-weight:bold}
+.score{font-size:58px;font-weight:bold;line-height:1.1;font-variant-numeric:tabular-nums}
+.score.ok{color:var(--ok)}.score.no{color:var(--no)}
+table{border-collapse:collapse;width:100%;margin-top:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+td+td,th+th{text-align:right;font-variant-numeric:tabular-nums}
+.sticky{position:sticky;bottom:0;background:var(--bg);padding:10px 0;border-top:1px solid var(--line)}
+dialog{border:0;border-radius:14px;padding:20px;max-width:min(420px,92vw);color:var(--ink)}
+dialog::backdrop{background:rgba(20,25,30,.55)}
+dialog p{margin:0 0 16px;white-space:pre-line}
+dialog .row{justify-content:flex-end}
+@media (max-width:620px){.modes{grid-template-columns:1fr 1fr}.modes .primary{grid-column:1/-1}.stem{font-size:18px}.opt{font-size:17px}main{padding:14px 12px 50px}.item{width:calc(50% - 6px)}}
+
+.rec{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.rec p{margin:0}.rec button{flex:none}
+button.item{padding:0;text-align:left}
+#demo{width:min(900px,96vw);max-width:none;max-height:94dvh;padding:0 18px 16px}
+.demo-top{position:sticky;top:0;z-index:1;background:#fff;display:flex;justify-content:space-between;align-items:center;padding:10px 0}.demo-top h2{margin:0}
+.climb{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px 20px}.climb .stage{grid-row:span 2}
+.climb canvas{display:block;width:100%;aspect-ratio:360/256;border:1px solid var(--line);border-radius:10px;background:#f7f9fa}
+.legend{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:14px}#demo .legend{margin:8px 0 0}
+.legend span::before{content:"";display:inline-block;width:20px;height:5px;margin-right:6px;vertical-align:middle;background:var(--c)}.legend .box::before{width:13px;height:13px}
+.ctrl{display:grid;gap:8px;align-content:start}.seg>span{display:block;font-size:14px;color:var(--dim)}.seg>div{display:flex}
+.seg button{flex:1;padding:6px 4px;border-radius:0;margin-left:-1px;font-size:16px;white-space:nowrap}.seg button:first-child{border-radius:8px 0 0 8px;margin:0}.seg button:last-child{border-radius:0 8px 8px 0}
+.seg [aria-pressed=true]{background:var(--act);border-color:var(--act);color:#fff;font-weight:bold}
+.say{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:0 20px}.say h3{grid-column:1/-1}.stage+.ctrl{grid-row:span 2}.say h3{margin:0 0 4px;font-size:20px}.say ul{margin:0 0 8px;padding-left:22px}
+#demo .say p{margin:6px 0 0;padding:8px 12px;border-radius:8px}.say .good{background:var(--okbg);color:var(--ok)}.say .bad{background:var(--nobg);color:var(--no)}
+#demo>#demo-box>p{margin:12px 0 0}
+@media (max-width:620px){#demo{padding:0 12px 14px}.climb{grid-template-columns:minmax(0,1fr)}.climb .stage{display:contents}.climb canvas{position:sticky;top:64px;z-index:1}#demo .legend{margin:0}.stage+.ctrl{grid-row:auto}.ctrl{grid-template-columns:1fr 1fr}.ctrl .seg:first-child,.ctrl .seg:nth-child(4){grid-column:1/-1}.ctrl #run{align-self:end}.say{display:block}}
+.hex canvas{aspect-ratio:360/290;touch-action:none;cursor:grab}.hex .six button{padding:6px 0}.hex .fin:not([aria-pressed=true]){background:var(--okbg);color:var(--ok)}
+.hex .say{display:block}#demo .say .txt{padding:0}.hex .legend .box::before{border:1px solid #5b6770}
+@media (max-width:620px){.hex .ctrl .seg,.hex .say{grid-column:1/-1}.hex canvas{touch-action:pan-y}}
+.bevel .how>div{display:grid;grid-template-columns:1fr 1fr;gap:6px}.bevel .how button,.bevel .how button:first-child,.bevel .how button:last-child{border-radius:8px;margin:0}.bevel .how button:last-child{grid-column:1/-1}
+.ang span{display:block;font-size:14px;color:var(--dim)}.ang input{width:100%;height:34px;accent-color:var(--act)}
+.solo #demo{width:auto;max-height:none;padding:0;background:none}.solo .climb{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}.solo main{max-width:980px}.solo .top a{color:var(--amber);font-weight:bold;text-decoration:none;padding:10px 0}.solo td:first-child,.solo th:first-child,.solo td:nth-child(3),.solo th:nth-child(3){white-space:nowrap}.solo td+td,.solo th+th{text-align:left}.solo .tbl{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 14px 10px}.solo .tbl table{margin:0}
+@media (max-width:620px){.bevel .ang,.bevel #cut{grid-column:1/-1}.solo .climb{padding:12px}.solo .tbl{padding:4px 8px 8px}.solo td,.solo th{font-size:15px;padding:8px 5px}}
+</style>
+</head>
+<body class="solo">
+<header class="top"><a href="../">← 機械學習</a></header>
+<main>
+<h1>六面體銑削順序</h1>
+<p>從第一面銑到第六面。先選哪一面貼固定鉗口，再按「銑」；拖曳圖片可以轉動視角。</p>
+<div id="demo"><div id="demo-box"></div></div>
+<h2>六個面的夾法</h2>
+<div class="tbl"><table>
+<tr><th>銑哪一面</th><th>貼固定鉗口</th><th>朝下</th><th>要做的事</th></tr>
+<tr><td>第一面</td><td>毛胚面</td><td>第四面</td><td>先銑最大的面當基準面；鑄鐵毛胚兩邊鉗口都裝護片</td></tr>
+<tr><td>第二面</td><td>第一面</td><td>第三面</td><td>活動鉗口側夾圓桿</td></tr>
+<tr><td>第三面</td><td>第一面</td><td>第二面</td><td>活動鉗口側夾圓桿</td></tr>
+<tr><td>第四面</td><td>第二面或第三面</td><td>第一面</td><td>不用圓桿</td></tr>
+<tr><td>第五面</td><td>夾 1、4 面或 2、3 面</td><td>第六面</td><td>用角尺校正垂直</td></tr>
+<tr><td>第六面</td><td>夾 1、4 面或 2、3 面</td><td>第五面</td><td>工件翻轉，第五面放在虎鉗底部</td></tr>
+</table></div>
+<p>想練習題目，到<a href="../機械加工丙級學科/">機械加工丙級學科</a>的「04 機具操作」第 223～229 題。</p>
+</main>
+<script>/* 可操作的示意畫面共用部分。每個畫面一個檔（網頁\src\demo\代號.js）：畫在 box 裡，回傳停止動畫的函式。
+   T＝說明文字，來自 網頁\互動畫面.json（老闆在後台改），**粗體** */
+const rich2 = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const Demos = {};
+Object.assign(Demos, {
+  /* 六面體：1-4、2-3、5-6 是相對的面。工件座標 x＝2/3 面方向、y＝1/4 面方向、z＝5/6 面方向 */
+  hex(box, preset, T) {
+    T = Object.fromEntries(Object.entries(T).map(([k, v]) => [k, rich2(v)]));
+    const N = { 1: [0, 1, 0], 4: [0, -1, 0], 2: [1, 0, 0], 3: [-1, 0, 0], 5: [0, 0, 1], 6: [0, 0, -1] }, SIZE = [30, 15, 45], CH = '一二三四五六';
+    const STEP = { 1: 3, 2: 1, 3: 1, 4: 2, 5: 1, 6: 1 }, JH = 54, ease = (t) => t * t * (3 - 2 * t), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let step = (preset && preset.step) || 1, left = STEP[step], cut = 0, mode = '', t0 = 0, az = .42, el = .42, raf = 0, from, to, pose;
+    box.innerHTML = `<div class="climb hex"><div class="stage"><canvas role="img" aria-label="虎鉗夾持六面體的立體示意圖，可以拖曳轉動"></canvas><p class="legend"><span style="--c:#7a6a5d" class="box">毛胚面</span><span style="--c:#c9d3da" class="box">銑好的面</span><span style="--c:#d98b4a" class="box">圓桿、護片</span><span style="--c:#4f7fb0" class="box">平行塊</span></p></div>
+      <div class="ctrl"><div class="seg six" role="group" aria-label="要銑哪一面"><span>要銑哪一面</span><div>${[1, 2, 3, 4, 5, 6].map((i) => `<button type="button" data-step="${i}">${i}</button>`).join('')}</div></div>
+      <div class="seg six" role="group" aria-label="哪一面貼固定鉗口"><span>哪一面貼固定鉗口（可以自己選）</span><div>${[1, 2, 3, 4, 5, 6].map((i) => `<button type="button" data-left="${i}">${i}</button>`).join('')}</div></div>
+      <button type="button" class="primary" id="cut"></button><button type="button" id="hex-next"></button><div class="say" role="status"></div></div></div><p class="dim small">${T.foot}</p>`;
+    const cv = box.querySelector('canvas'), g = cv.getContext('2d'), $b = (s) => box.querySelector(s);
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], opp = (n) => ({ 1: 4, 4: 1, 2: 3, 3: 2, 5: 6, 6: 5 })[n];
+    // 朝上 up、貼左邊固定鉗口 left → 旋轉矩陣（列＝世界座標軸在工件座標的方向）
+    const rot = (up, l) => { const X = N[l].map((v) => -v), Y = N[up]; return [X, Y, cross(X, Y)]; };
+    const half = (R) => R.map((r) => Math.abs(r[0]) * SIZE[0] + Math.abs(r[1]) * SIZE[1] + Math.abs(r[2]) * SIZE[2]);
+    const target = () => { const R = rot(step, left), h = half(R); return { R, y: Math.max(h[1], JH + 6 - h[1]), open: h[0] + (bar() ? 4 : 0) + (step === 1 ? 2 : 0) }; };
+    const good = () => step === 1 || step >= 5 || (step === 4 ? left === 2 || left === 3 : left === 1);
+    const bar = () => step === 2 || step === 3;
+    const done = (n) => n < step || (n === step && cut >= 1);
+    // 兩個姿勢之間的旋轉：軸角法
+    function mix(A, B, t) {
+      const D = [0, 1, 2].map((i) => [0, 1, 2].map((j) => A[0][i] * B[0][j] + A[1][i] * B[1][j] + A[2][i] * B[2][j]));   // Aᵀ B
+      const c = Math.max(-1, Math.min(1, (D[0][0] + D[1][1] + D[2][2] - 1) / 2)), a = Math.acos(c); if (a < 1e-4) return B; let ax;
+      if (a > Math.PI - 1e-3) { const k = [0, 1, 2].reduce((m, i) => D[i][i] > D[m][m] ? i : m, 0); ax = [0, 1, 2].map((i) => D[k][i] + (i === k ? 1 : 0)); } else ax = [D[2][1] - D[1][2], D[0][2] - D[2][0], D[1][0] - D[0][1]];
+      const l = Math.hypot(...ax); ax = ax.map((v) => v / l); const s = Math.sin(a * t), k = Math.cos(a * t), v = 1 - k, [x, y, z] = ax;
+      const M = [[k + x * x * v, x * y * v - z * s, x * z * v + y * s], [y * x * v + z * s, k + y * y * v, y * z * v - x * s], [z * x * v - y * s, z * y * v + x * s, k + z * z * v]];
+      return A.map((r) => [0, 1, 2].map((j) => r[0] * M[0][j] + r[1] * M[1][j] + r[2] * M[2][j]));
+    }
+    const VW = 360, VH = 290, K = 1.36;
+    const pj = ([x, y, z]) => { const a = x * Math.cos(az) - z * Math.sin(az), b = x * Math.sin(az) + z * Math.cos(az); return [176 + a * K, 206 - (y * Math.cos(el) - b * Math.sin(el)) * K]; };
+    const eye = () => [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)];
+    const shade = (hex, f) => { const n = parseInt(hex.slice(1), 16); return `rgb(${[n >> 16, n >> 8 & 255, n & 255].map((v) => Math.min(255, Math.round(v * f))).join()})`; };
+    const light = (n) => .72 + .28 * Math.max(0, dot(n, [-.35, .85, .4])) + .06 * n[2];
+    function poly(ps, fill, line = 'rgba(30,34,38,.6)') { g.beginPath(); ps.forEach((p) => g.lineTo(...pj(p))); g.closePath(); g.fillStyle = fill; g.fill(); if (line) { g.strokeStyle = line; g.lineWidth = .9; g.lineJoin = 'round'; g.stroke(); } }
+    const FACES = [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]];
+    function quad(h, ax, s) { const u = (ax + 1) % 3, v = (ax + 2) % 3; return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const p = []; p[ax] = s * h[ax]; p[u] = a * h[u]; p[v] = b * h[v]; return p; }); }
+    function block(x0, x1, y0, y1, z0, z1, col, alpha = 1) {
+      const c = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], h = [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2], e = eye(); g.globalAlpha = alpha;
+      FACES.forEach(([ax, s]) => { const n = [0, 0, 0]; n[ax] = s; if (dot(n, e) > 0) poly(quad(h, ax, s).map((p) => p.map((v, i) => v + c[i])), shade(col, light(n))); }); g.globalAlpha = 1;
+    }
+    function tube(axis, c, r, h, col, n = 26) {
+      const e = eye(), pt = (a, s) => axis === 'y' ? [c[0] + r * Math.cos(a), c[1] + s * h, c[2] + r * Math.sin(a)] : [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a), c[2] + s * h], A = (i) => i / n * 2 * Math.PI;
+      for (let i = 0; i < n; i++) { const m = A(i + .5), nn = axis === 'y' ? [Math.cos(m), 0, Math.sin(m)] : [Math.cos(m), Math.sin(m), 0]; if (dot(nn, e) > 0) { const f = shade(col, light(nn)); poly([pt(A(i), -1), pt(A(i + 1), -1), pt(A(i + 1), 1), pt(A(i), 1)], f, f); } }
+      const s = axis === 'y' ? Math.sign(e[1]) : Math.sign(e[2]); poly([...Array(n)].map((_, i) => pt(A(i), s)), shade(col, axis === 'y' ? 1.05 : .95));
+    }
+    function label(t, p, col, size = 13, al = 'center') { const [x, y] = pj(p); g.font = `bold ${size}px "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif`; g.textAlign = al; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); }
+    function piece() {
+      const e = eye(), W = (p) => [0, 1, 2].map((i) => dot(pose.R[i], p) + (i === 1 ? pose.y : i === 0 ? pose.x : 0));
+      for (let n = 1; n <= 6; n++) {
+        const nw = pose.R.map((r) => dot(r, N[n])); if (dot(nw, e) <= .001) continue;
+        const ax = N[n].findIndex((v) => v), s = N[n][ax], q = quad(SIZE, ax, s), ok = done(n); poly(q.map(W), shade(ok ? '#c9d3da' : '#7a6a5d', light(nw)));
+        if (!ok) { g.save(); g.beginPath(); q.map(W).forEach((p) => g.lineTo(...pj(p))); g.clip(); g.fillStyle = 'rgba(40,30,24,.45)'; for (let i = 0; i < 70; i++) { const u = (i * .618) % 1, v = (i * .3819 + i * i * .013) % 1, p = q[0].map((_, k) => q[0][k] + (q[1][k] - q[0][k]) * u + (q[3][k] - q[0][k]) * v), [x, y] = pj(W(p)); g.fillRect(x, y, 1.7, 1.3); } g.restore(); }
+        if (n === step && mode === 'cut') { const h = half(pose.R), z = -h[2] + 2 * h[2] * Math.min(1, cut), y = pose.y + h[1]; poly([[-h[0], y, -h[2]], [h[0], y, -h[2]], [h[0], y, z], [-h[0], y, z]].map((p) => [p[0] + pose.x, p[1], p[2]]), shade('#c9d3da', light(nw)), null); }
+        const [x, y] = pj(W(N[n].map((v, i) => v * SIZE[i]))); g.beginPath(); g.arc(x, y, 10, 0, 7); g.fillStyle = n === step ? '#f0a830' : '#fff'; g.fill(); g.strokeStyle = '#1e2226'; g.lineWidth = 1.2; g.stroke(); g.fillStyle = '#1e2226'; g.font = 'bold 14px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x, y + .8);
+      }
+    }
+    function draw() {
+      const k = cv.width / VW; g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, VW, VH);
+      const o = pose.open, h = half(pose.R), calm = mode !== 'turn', L = -o, R = o;    // 固定鉗口內側 x＝L，活動鉗口內側 x＝R（畫面以工件為中心）
+      block(L - 26, 78, -16, 0, -44, 44, '#6f7d87');
+      const lift = pose.y - h[1]; if (calm && lift > 1) { block(pose.x - h[0] + 2, pose.x - h[0] + 8, 0, lift, -36, 36, '#4f7fb0'); block(pose.x + h[0] - 8, pose.x + h[0] - 2, 0, lift, -36, 36, '#4f7fb0'); }
+      const parts = [[L - 13, () => { block(L - 24, L, 0, JH, -40, 40, '#566470'); if (step === 1 && calm) block(L, L + 2, JH - 34, JH, -38, 38, '#d98b4a'); }], [pose.x, () => { piece(); if (step === 5 && calm && mode !== 'cut' && cut < 1) { block(pose.x + 6, pose.x + 12, 0, 8, h[2], h[2] + 40, '#8d99a3'); block(pose.x + 7.5, pose.x + 10.5, 0, 78, h[2], h[2] + 9, '#e3b23c'); } }], [R + 13, () => { if (step === 1 && calm) block(R - 2, R, JH - 34, JH, -38, 38, '#d98b4a', .8); if (bar() && calm) tube('z', [R - 4, 27, 0], 4, 40, '#d98b4a', 14); block(R, R + 22, 0, JH, -40, 40, '#7d8b96', .5); tube('z', [R + 11, 27, 40.5], 5, .5, '#4c5963', 16); }]];
+      (az >= 0 ? parts : parts.reverse()).forEach((p) => p[1]());
+      if (mode === 'cut') { const y = pose.y + h[1], z = -h[2] - 46 + (2 * h[2] + 92) * pose.c; tube('y', [pose.x, y + 9, z], 40, 9, '#4c5963'); tube('y', [pose.x, y + 38, z], 13, 20, '#8b979f', 18); }
+      label('固定鉗口', [L - 30, JH - 8, az >= 0 ? 40 : -40], '#1c5d99', 13, 'right'); label('活動鉗口', [R + 27, JH - 8, az >= 0 ? -40 : 40], '#5b6770', 13, 'left'); if (bar() && calm) label('圓桿', [R - 4, 27, 52], '#9a4f12', 12); if (step === 5 && calm && mode !== 'cut' && cut < 1) label('角尺', [pose.x + 9, -4, h[2] + 44], '#8a6414', 12);
+    }
+    const rest = () => { const t = target(); return { R: t.R, y: t.y, open: t.open, x: bar() ? -4 : 0 }; };
+    function ui() {
+      const ok = good(), fin = cut >= 1;
+      box.querySelectorAll('[data-step]').forEach((b) => { const n = +b.dataset.step; b.setAttribute('aria-pressed', n === step); b.classList.toggle('fin', done(n)); b.setAttribute('aria-label', `第${CH[n - 1]}面${done(n) ? '，已銑好' : ''}`); });
+      box.querySelectorAll('[data-left]').forEach((b) => { const n = +b.dataset.left; b.setAttribute('aria-pressed', n === left); b.disabled = n === step || n === opp(step); });
+      $b('#cut').textContent = fin ? '再銑一次' : `銑第${CH[step - 1]}面`; $b('#cut').disabled = !ok || mode !== ''; $b("#hex-next").textContent = step < 6 ? `下一步：第${CH[step]}面` : '從第一面重來'; $b("#hex-next").className = fin ? 'primary' : ''; $b('#cut').className = fin ? '' : 'primary';
+      const extra = !ok ? [0, step === 4 ? T.bad4 : T.bad23] : step === 1 ? [1, T.guard] : step === 5 ? [1, left === 1 || left === 4 ? T.ok5a : T.ok5b] : null;
+      $b('.say').innerHTML = `<h3>第${CH[step - 1]}面${fin ? '　銑好了' : ''}</h3><p class="txt">${T['s' + step]}</p>${extra ? `<p class="${extra[0] ? 'good' : 'bad'}">${extra[0] ? '✓' : '✗ 夾錯了：'} ${extra[1]}</p>` : ''}`;
+    }
+    function turn() { from = { ...pose }; to = rest(); mode = 'turn'; t0 = 0; cut = 0; if (still) { pose = to; mode = ''; } ui(); draw(); }
+    function tick(t) {
+      raf = requestAnimationFrame(tick); if (!mode) return; if (!t0) t0 = t;
+      if (mode === 'turn') {
+        const p = Math.min(1, (t - t0) / 1500), a = ease(Math.min(1, p / .25)), b = ease(Math.max(0, Math.min(1, (p - .25) / .5))), c = ease(Math.max(0, (p - .75) / .25)), wide = 50;
+        pose = { R: mix(from.R, to.R, b), y: (from.y + (92 - from.y) * a) * (1 - c) + to.y * c, open: (from.open + (wide - from.open) * a) * (1 - c) + to.open * c, x: from.x * (1 - b) + to.x * b };
+        if (p >= 1) { pose = to; mode = ''; ui(); }
+      } else { const p = Math.min(1, (t - t0) / 2400), h = half(pose.R)[2]; pose.c = p; cut = Math.max(0, Math.min(.999, ((2 * h + 92) * p - 46) / (2 * h))); if (p >= 1) { cut = 1; mode = ''; ui(); } }
+      draw();
+    }
+    box.querySelector('.ctrl').onclick = (e) => {
+      const b = e.target.closest('button'); if (!b || b.disabled) return;
+      if (b.id === 'cut') { mode = 'cut'; cut = 0; t0 = 0; pose.c = 0; if (still) { cut = 1; mode = ''; } ui(); draw(); return; }
+      if (b.dataset.left) left = +b.dataset.left; else { step = b.dataset.step ? +b.dataset.step : step % 6 + 1; left = STEP[step]; }
+      turn();
+    };
+    let drag = null; cv.onpointerdown = (e) => { drag = [e.clientX, e.clientY, az, el]; cv.setPointerCapture(e.pointerId); }; cv.onpointerup = cv.onpointercancel = () => { drag = null; };
+    cv.onpointermove = (e) => { if (!drag) return; az = Math.max(-.9, Math.min(.9, drag[2] - (e.clientX - drag[0]) * .008)); el = Math.max(.12, Math.min(1.1, drag[3] + (e.clientY - drag[1]) * .006)); draw(); };
+    function size() { const d = Math.min(3, devicePixelRatio || 1), w = cv.clientWidth; cv.width = Math.round(w * d); cv.height = Math.round(w * d * VH / VW); draw(); }
+    pose = rest(); ui(); const ro = new ResizeObserver(size); ro.observe(cv); size(); raf = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
+  },
+});
+</script>
+<script>Demos.hex(document.querySelector('#demo-box'), { step: 1 }, {"s1": "先銑**最大的面**當基準面。工件四周都還沒加工，用平行塊墊高，露出鉗口再銑。", "s2": "**第一面貼緊固定鉗口**，活動鉗口側夾圓桿，把第一面推緊。這樣第二面才會和第一面垂直。", "s3": "**第一面仍然貼固定鉗口**，第二面朝下，活動鉗口側夾圓桿。第三面會和第二面平行。", "s4": "**第一面朝下**放在平行塊上，第二面或第三面貼固定鉗口。兩側都銑好了，不用圓桿。", "s5": "第五面是端面。夾 1、4 面或 2、3 面都可以，夾緊前要用**角尺校正垂直**。", "s6": "工件翻轉，**第五面朝下**放在虎鉗底部，再銑第六面。第六面會和第五面平行。", "guard": "粗銑鑄鐵毛胚時，固定鉗口和活動鉗口都要裝護片，避免黑皮傷到鉗口。", "bad23": "貼固定鉗口的要是已經銑好的第一面，否則銑出來的面不會和第一面垂直。", "bad4": "端面還沒加工，不能拿來定位。改用已經銑好的第二面或第三面貼固定鉗口。", "ok5a": "夾 1、4 面時，讓基準面（第一面）貼固定鉗口最準。", "ok5b": "機具操作第 240 題的公告答案就是夾這兩面（250×15 的側面）。", "foot": "示意圖：工件以 30×60×90 公厘為例。換面、量測、清除切屑前，要先停止主軸；去毛邊後再夾下一面。"});</script>
+</body>
+</html>
