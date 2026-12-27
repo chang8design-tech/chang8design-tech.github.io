@@ -109,14 +109,27 @@ button.item{padding:0;text-align:left}
 .ang span{display:block;font-size:14px;color:var(--dim)}.ang input{width:100%;height:34px;accent-color:var(--act)}
 .solo #demo{width:auto;max-height:none;padding:0;background:none}.solo .climb{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}.solo main{max-width:980px}.solo .top a{color:var(--amber);font-weight:bold;text-decoration:none;padding:10px 0}.solo td:first-child,.solo th:first-child,.solo td:nth-child(3),.solo th:nth-child(3){white-space:nowrap}.solo td+td,.solo th+th{text-align:left}.solo .tbl{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 14px 10px}.solo .tbl table{margin:0}
 @media (max-width:620px){.bevel .ang,.bevel #cut{grid-column:1/-1}.solo .climb{padding:12px}.solo .tbl{padding:4px 8px 8px}.solo td,.solo th{font-size:15px;padding:8px 5px}}
+.tabs{display:flex;gap:8px;margin-bottom:16px}.tabs button{flex:1;font-weight:bold;padding:9px 6px}.tabs [aria-selected=true]{background:var(--act);border-color:var(--act);color:#fff}
+.solo tr td:last-child{min-width:5em}
+#demo .say .tip{background:var(--actbg)}#demo .tabs{margin-bottom:12px}#demo .view>p{margin:12px 0 0}
+.aid,#demo .aid{margin:0 0 12px;padding:6px 12px;border-left:4px solid var(--amber);background:#fff7e6;font-size:15px;text-wrap:balance}
 </style>
 </head>
 <body class="solo">
 <header class="top"><a href="../">← 機械學習</a></header>
 <main>
+<div class="tabs" role="tablist"><button type="button" role="tab" data-tab="hex">六面體銑削順序</button><button type="button" role="tab" data-tab="bevel">銑斜面的方法</button></div>
+<section class="only" data-for="hex">
 <h1>六面體銑削順序</h1>
 <p>從第一面銑到第六面。先選哪一面貼固定鉗口，再按「銑」；拖曳圖片可以轉動視角。</p>
+</section>
+<section class="only" data-for="bevel">
+<h1>銑斜面的方法</h1>
+<p>先選方法、調角度，再按「開始銑」；拖曳圖片可以轉動視角。</p>
+</section>
+<p class="aid">註明：此為模擬輔助教學，實際也以老師教授為主。</p>
 <div id="demo"><div id="demo-box"></div></div>
+<section class="only" data-for="hex">
 <h2>六個面的夾法</h2>
 <div class="tbl"><table>
 <tr><th>銑哪一面</th><th>貼固定鉗口</th><th>朝下</th><th>要做的事</th></tr>
@@ -128,6 +141,19 @@ button.item{padding:0;text-align:left}
 <tr><td>第六面</td><td>夾 1、4 面或 2、3 面</td><td>第五面</td><td>工件翻轉，第五面放在虎鉗底部</td></tr>
 </table></div>
 <p>想練習題目，到<a href="../機械加工丙級學科/">機械加工丙級學科</a>的「04 機具操作」第 223～229 題。</p>
+</section>
+<section class="only" data-for="bevel">
+<h2>五種方法比較</h2>
+<div class="tbl"><table>
+<tr><th>方法</th><th>怎麼做</th><th>注意</th></tr>
+<tr><td>傾斜工件</td><td>先劃線，夾持時讓線和鉗口平行，再銑到線</td><td>精度要求不高時用</td></tr>
+<tr><td>V 形枕</td><td>工件兩個面靠緊 V 形槽，用鉗口夾緊再銑</td><td>銑 45 度最簡易</td></tr>
+<tr><td>傾斜主軸頭</td><td>工件平放夾緊，主軸頭轉到需要的角度</td><td>銑完要校正回垂直</td></tr>
+<tr><td>旋轉虎鉗</td><td>依照底座刻度盤轉到需要的角度，鎖緊再銑</td><td>虎鉗底座要有刻度盤</td></tr>
+<tr><td>傾斜床台</td><td>一般床台不能傾斜</td><td>不適宜</td></tr>
+</table></div>
+<p>想練習題目，到<a href="../機械加工丙級學科/">機械加工丙級學科</a>的「04 機具操作」第 241～249 題。</p>
+</section>
 </main>
 <script>/* 可操作的示意畫面共用部分。每個畫面一個檔（網頁\src\demo\代號.js）：畫在 box 裡，回傳停止動畫的函式。
    T＝說明文字，來自 網頁\互動畫面.json（老闆在後台改），**粗體** */
@@ -232,7 +258,118 @@ Object.assign(Demos, {
     return () => { cancelAnimationFrame(raf); ro.disconnect(); };
   },
 });
+/* 銑斜面的方法。立體示意：x＝床台左右、y＝上下、z＝前後（朝觀看者） */
+Object.assign(Demos, {
+  bevel(box, preset, T) {
+    T = Object.fromEntries(Object.entries(T).map(([k, v]) => [k, rich2(v)]));
+    const M = [['work', '傾斜工件'], ['vblock', 'V 形枕'], ['head', '傾斜主軸頭'], ['vise', '旋轉虎鉗'], ['table', '傾斜床台']], NAME = Object.fromEntries(M);
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches, ease = (t) => t * t * (3 - 2 * t);
+    let how = (preset && preset.how) || 'work', deg = 30, tilt = 0, lift = 0, cut = 0, mode = 'tilt', t0 = 0, raf = 0, az = .38, el = .38;
+    box.innerHTML = `<div class="climb hex bevel"><div class="stage"><canvas role="img" aria-label="銑斜面的立體示意圖，可以拖曳轉動"></canvas><p class="legend"><span style="--c:#c9d3da" class="box">工件</span><span style="--c:#f0a830" class="box">要銑掉的部分</span><span style="--c:#b3261e">斜面的線</span></p></div>
+      <div class="ctrl"><div class="seg how" role="group" aria-label="方法"><span>用什麼方法銑斜面</span><div>${M.map(([k, n]) => `<button type="button" data-how="${k}">${n}</button>`).join('')}</div></div>
+      <label class="ang"><span></span><input type="range" min="10" max="45" step="5"></label><button type="button" class="primary" id="cut">開始銑</button><div class="say" role="status"></div></div></div><p class="dim small">${T.foot}</p>`;
+    const cv = box.querySelector('canvas'), g = cv.getContext('2d'), $b = (s) => box.querySelector(s), VW = 360, VH = 290, K = 1.12;
+    const HW = 35, HH = 25, HD = 15, RUN = 40, JH = 40, RC = 34, rad = (d) => d * Math.PI / 180;
+    const goal = () => rad(how === 'vblock' ? 45 : deg);
+    /* ---- 立體畫法：凸多邊形柱體，背面不畫 ---- */
+    const pj = ([x, y, z]) => { const a = x * Math.cos(az) - z * Math.sin(az), b = x * Math.sin(az) + z * Math.cos(az); return [180 + a * K, (how === 'vise' ? 190 : 226) - (y * Math.cos(el) - b * Math.sin(el)) * K]; };
+    const shade = (hex, f) => { const n = parseInt(hex.slice(1), 16); return `rgb(${[n >> 16, n >> 8 & 255, n & 255].map((v) => Math.min(255, Math.round(v * f))).join()})`; };
+    const sub = (a, b) => a.map((v, i) => v - b[i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    function face(ps, col, line = 'rgba(30,34,38,.55)') {
+      const q = ps.map(pj); let ar = 0; q.forEach((p, i) => { const n = q[(i + 1) % q.length]; ar += p[0] * n[1] - n[0] * p[1]; }); if (ar > -.02) return;   // 畫面上順時針＝背面
+      const n = cross(sub(ps[1], ps[0]), sub(ps[2], ps[1])), l = Math.hypot(...n) || 1, f = .72 + .28 * Math.max(0, (-.35 * n[0] + .85 * n[1] + .4 * n[2]) / l) + .06 * n[2] / l;
+      g.beginPath(); q.forEach((p) => g.lineTo(...p)); g.closePath(); g.fillStyle = shade(col, f); g.fill(); g.strokeStyle = line || shade(col, f); g.lineWidth = .9; g.lineJoin = 'round'; g.stroke();
+    }
+    // poly：從前面看逆時針的截面；X：把點放到場景裡的函式
+    function prism(poly, z0, z1, X, col, alpha = 1, line) { if (poly.length < 3 || z1 - z0 < .05) return; g.globalAlpha = alpha; const F = poly.map(([x, y]) => X([x, y, z1])), B = poly.map(([x, y]) => X([x, y, z0])); face(B.slice().reverse(), col, line); poly.forEach((_, i) => { const j = (i + 1) % poly.length; face([F[i], B[i], B[j], F[j]], col, line); }); face(F, col, line); g.globalAlpha = 1; }
+    const rect = (x0, x1, y0, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+    const clip = (poly, f) => { const o = []; poly.forEach((p, i) => { const q = poly[(i + 1) % poly.length], a = f(p), b = f(q); if (a >= 0) o.push(p); if ((a >= 0) !== (b >= 0)) { const t = a / (a - b); o.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } }); return o; };
+    const turnZ = (a, c = [0, 0]) => ([x, y, z]) => [c[0] + (x - c[0]) * Math.cos(a) - (y - c[1]) * Math.sin(a), c[1] + (x - c[0]) * Math.sin(a) + (y - c[1]) * Math.cos(a), z];
+    const turnY = (a) => ([x, y, z]) => [x * Math.cos(a) + z * Math.sin(a), y, -x * Math.sin(a) + z * Math.cos(a)];
+    const circle = (r, n = 30) => [...Array(n)].map((_, i) => [r * Math.cos(i / n * 2 * Math.PI), r * Math.sin(i / n * 2 * Math.PI)]);
+    // 銑刀：底面中心在 c，軸向在 x-y 平面傾斜 a
+    function cutter(c, a) { const X = (r) => ([u, v, w]) => { const y = r + w, x = u; return [c[0] + x * Math.cos(a) + y * Math.sin(a), c[1] - x * Math.sin(a) + y * Math.cos(a), c[2] - v]; }; prism(circle(RC), 0, 10, X(0), '#4c5963', 1, null); prism(circle(12, 20), 0, 34, X(10), '#8b979f', 1, null); if (how === 'head') prism(circle(19, 24), 0, 16, X(44), '#5f7f9e', 1, null); }
+    const line3 = (a, b, col, w = 2.4) => { g.beginPath(); g.moveTo(...pj(a)); g.lineTo(...pj(b)); g.strokeStyle = col; g.lineWidth = w; g.setLineDash([6, 4]); g.stroke(); g.setLineDash([]); };
+    const text = (t, x, y, col = '#1f2529', al = 'left') => { g.font = 'bold 13px "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif'; g.textAlign = al; g.textBaseline = 'alphabetic'; g.fillStyle = col; g.fillText(t, x, y); };
+
+    const label = (t, p, col, al = 'center') => { const [x, y] = pj(p); g.font = 'bold 12px "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif'; g.textAlign = al; g.textBaseline = 'middle'; g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); };
+    const solid = (a, b, col, w) => { g.beginPath(); g.moveTo(...pj(a)); g.lineTo(...pj(b)); g.strokeStyle = col; g.lineWidth = w; g.stroke(); };
+    // 旋轉虎鉗：底座刻度盤固定，虎鉗在水平面上轉；端銑刀沿前後方向進給，用側刃銑出斜面
+    function drawSwivel() {
+      const a = tilt, th = goal(), hd = 18, L = 80, run = 2 * hd * Math.tan(th), G = turnY(a), U = ([u, v, w]) => G([u, w, -v]), flatU = ([u, v, w]) => [u, w, -v], Y0 = 18, Y1 = 50, D = 47;
+      prism(rect(-100, 100, -34, -20), -52, 52, (p) => p, '#566470'); prism(circle(D, 48), -20, -8, flatU, '#a9b4bc', 1, null);
+      for (let k = -60; k <= 60; k += 5) { const f = rad(k), q = (R) => [R * Math.sin(f), -8, R * Math.cos(f)]; solid(q(D - (k % 15 ? 4 : 7)), q(D), '#1f2529', k % 15 ? .8 : 1.6); if (k % 30 === 0) label(String(Math.abs(k)), [(D + 7) * Math.sin(f), -14, (D + 7) * Math.cos(f)], '#1f2529'); }
+      prism(rect(-32, 32, -8, 0), -32, 32, G, '#6f7d87');
+      { const q = (R) => [R * Math.sin(a), 0, R * Math.cos(a)], e = (R) => [R * Math.sin(a), -8, R * Math.cos(a)]; solid(q(32), e(32), '#e0382c', 3); solid(e(32), e(D - 1), '#e0382c', 3); }
+      prism(rect(-30, 30, 0, 40), -hd - 13, -hd, G, '#566470'); prism(rect(-26, 26, 0, Y0), -hd + 2, hd - 2, G, '#4f7fb0');
+      const keep = [[-30, -hd], [L - run, -hd], [L, hd], [-30, hd]], tip = [[L - run, -hd], [L, -hd], [L, hd]];
+      prism(keep, Y0, Y1, U, '#c9d3da'); prism(rect(-30, 30, 0, 40), hd, hd + 13, G, '#7d8b96', .6);
+      const X0 = L * Math.cos(th) - hd * Math.sin(th), pos = -84 + 168 * cut, wz = ([u, v]) => -u * Math.sin(a) - v * Math.cos(a), rest = () => prism(cut > 0 ? clip(tip, (p) => wz(p) - (pos + 6)) : tip, Y0, Y1, U, '#f0a830');
+      const mill = (z) => { const C = (R, y0, y1, col) => prism(circle(R, 24), y0, y1, ([u, v, w]) => [X0 + 12 + u, w, z - v], col, 1, null); C(12, Y0 - 3, 72, '#4c5963'); C(9, 72, 84, '#8b979f'); C(17, 84, 104, '#5f7f9e'); };
+      if (mode === 'cut') mill(pos); if (cut < 1) rest(); if (!cut) { solid(U([L - run, -hd, Y1]), U([L, hd, Y1]), '#b3261e', 2.4); }
+      const S2 = .5, ox = 316, oy = 46; g.beginPath(); keep.forEach(([x, y]) => g.lineTo(ox + (x - 25) * S2, oy - y * S2)); g.closePath(); g.fillStyle = '#e3e9ed'; g.fill(); g.strokeStyle = '#1f2529'; g.lineWidth = 1.4; g.stroke(); text(`斜面 ${Math.round(th * 180 / Math.PI)} 度`, ox, oy + 30, '#1f2529', 'center'); text('從上面看', ox, oy + 47, '#5b6770', 'center');
+      text(NAME[how], 12, 24); text(`刻度盤 ${Math.round(a * 180 / Math.PI)} 度`, 12, 42, '#b3261e');
+    }
+    function draw() {
+      const k = cv.width / VW; g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, VW, VH); if (how === 'vise') return drawSwivel();
+      const th = goal(), a = tilt, flat = how === 'table', d = flat ? 0 : RUN * Math.tan(th);
+      // 截面：保留的部分 keep、要銑掉的部分 tip（工件自己的座標）
+      const keep = flat ? rect(-HW, HW, -HH, HH - 5) : [[-HW, -HH], [HW, -HH], [HW, HH - d], [HW - RUN, HH], [-HW, HH]], tip = flat ? rect(-HW, HW, HH - 5, HH) : [[HW - RUN, HH], [HW, HH - d], [HW, HH]];
+      const spin = how === 'work' || how === 'vblock' ? a : 0, low = -(HW * Math.sin(spin) + HH * Math.cos(spin)), c = flat ? HH - 5 : HW * Math.sin(th) + (HH - d) * Math.cos(th);   // 斜面轉平後的高度
+      const V = how === 'vblock', vx = V ? HW * Math.cos(a) - HH * Math.sin(a) : 0, base = V ? 12 : 0, open = lift * 22, cy = V ? base - low : Math.max(base - low, how === 'head' ? JH + 14 - (HH - d) : JH + 8 - (HH - (flat ? 5 : d)));
+      const G = how === 'table' ? turnY(a) : (p) => p;
+      const W = (p) => { const q = turnZ(spin)(p); return G([q[0] + vx, q[1] + cy + lift * 46, q[2]]); };
+      prism(rect(-92, 92, -26, -14), -46, 46, how === 'table' ? G : (p) => p, '#566470');
+      prism(rect(-54, 54, -14, 0), -44, 44, G, '#6f7d87');
+      const side = how === 'head';
+      if (side) prism(rect(-HW - 20, -HW, 0, JH), -40, 40, G, '#566470'); else prism(rect(-46, 46, 0, JH), -HD - 20, -HD, G, '#566470');
+      if (V) { const T0 = 42, e = T0 - base; prism([[-46, 0], [0, 0], [0, base], [-e, T0], [-46, T0]], -HD, HD, G, '#c98f3a'); prism([[0, 0], [46, 0], [46, T0], [e, T0], [0, base]], -HD, HD, G, '#c98f3a'); }
+      prism(keep, -HD, HD, W, '#c9d3da');
+      // 銑刀走到哪裡，前面的還留著
+      const R0 = how === 'head', span = R0 ? HD + RC + 6 : HW + HH + RC, pos = -span + 2 * span * cut, wx = (p) => flat ? p[0] : W([p[0], p[1], 0])[0];
+      if (cut < 1) { if (R0) prism(tip, Math.max(-HD, Math.min(HD, pos + (cut > 0 ? RC * .8 : -99))), HD, W, '#f0a830'); else prism(cut > 0 ? clip(tip, (p) => wx(p) - (pos + RC * .9)) : tip, -HD, HD, W, '#f0a830'); }
+      if (!flat && cut < 1) line3(W([HW - RUN, HH, HD]), W([HW, HH - d, HD]), '#b3261e');
+      if (side) prism(rect(HW, HW + 20, 0, JH), -40, 40, G, '#7d8b96', .55); else prism(rect(-46, 46, 0, V ? 34 : JH), HD + open, HD + open + 18, G, '#7d8b96', V ? .32 : .45);
+      if (V) { if (!lift && mode !== 'tilt') { solid([0, base, HD], [-30, base + 30, HD], '#1c5d99', 3); solid([0, base, HD], [30, base + 30, HD], '#1c5d99', 3.5); } label('V 形枕', [31, 9, HD + open + 18], '#7a4c0a'); label('固定鉗口', [50, 34, -HD - 10], '#1c5d99', 'left'); label('活動鉗口', [-50, 20, HD + open + 9], '#5b6770', 'right'); }
+      if (mode !== 'tilt' || how === 'head') {
+        if (R0) { const m = [HW - RUN / 2, HH - d / 2], q = W([m[0], m[1], 0]), up = mode === 'cut' || cut >= 1 ? 0 : 16; if (cut < 1) cutter([q[0] + Math.sin(a) * up, q[1] + Math.cos(a) * up, mode === 'cut' ? pos : -8], a); }
+        else if (mode === 'cut') { cutter(G([pos, cy + c, 0]), 0); }
+      }
+      // 右上角：完成後的樣子
+      const S = .72, ox = 318, oy = 44; g.beginPath(); keep.forEach(([x, y]) => g.lineTo(ox + x * S, oy - y * S)); g.closePath(); g.fillStyle = '#e3e9ed'; g.fill(); g.strokeStyle = '#1f2529'; g.lineWidth = 1.4; g.stroke(); text(flat ? '沒有斜面' : `斜面 ${Math.round(th * 180 / Math.PI)} 度`, ox, oy + 36, flat ? '#b3261e' : '#1f2529', 'center');
+      text(NAME[how], 12, 24);
+    }
+    function ui() {
+      box.querySelectorAll('[data-how]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.how === how));
+      const v = how === 'vblock', r = $b('input'); r.disabled = v; r.value = v ? 45 : deg; $b('.ang span').textContent = v ? '角度：固定 45 度' : how === 'vise' ? `虎鉗轉到刻度盤：${deg} 度` : how === 'table' ? `床台水平轉動：${deg} 度` : `角度：${deg} 度`;
+      $b('#cut').textContent = cut >= 1 ? '再銑一次' : '開始銑'; $b('#cut').disabled = mode !== '';
+      const no = how === 'table'; $b('.say').innerHTML = `<h3>${NAME[how]}${cut >= 1 ? '　銑好了' : ''}</h3><p class="txt">${T[how]}</p><p class="${no ? 'bad' : 'good'}">${no ? '✗' : '✓'} ${T[how + '2']}</p>`;
+    }
+    function reset() { cut = 0; t0 = 0; tilt = 0; lift = how === 'vblock' ? 1 : 0; mode = 'tilt'; if (still) { tilt = goal(); lift = 0; mode = ''; } ui(); draw(); }
+    function tick(t) {
+      raf = requestAnimationFrame(tick); if (!mode) return; if (!t0) t0 = t;
+      if (mode === 'tilt') { const v = how === 'vblock', p = Math.min(1, (t - t0) / (v ? 1800 : 1100)); tilt = goal() * ease(v ? Math.min(1, p / .5) : p); lift = v ? 1 - ease(Math.max(0, (p - .5) / .5)) : 0; if (p >= 1) { mode = ''; ui(); } } else { cut = Math.min(1, .001 + (t - t0) / 2600); if (cut >= 1) { mode = ''; ui(); } }
+      draw();
+    }
+    box.querySelector('.ctrl').onclick = (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.how) { how = b.dataset.how; reset(); } else { mode = 'cut'; t0 = 0; cut = .001; if (still) { cut = 1; mode = ''; } ui(); draw(); } };
+    $b('input').oninput = (e) => { deg = +e.target.value; cut = 0; mode = ''; tilt = goal(); lift = 0; ui(); draw(); };
+    let drag = null; cv.onpointerdown = (e) => { drag = [e.clientX, e.clientY, az, el]; cv.setPointerCapture(e.pointerId); }; cv.onpointerup = cv.onpointercancel = () => { drag = null; };
+    cv.onpointermove = (e) => { if (!drag) return; az = Math.max(.05, Math.min(.62, drag[2] - (e.clientX - drag[0]) * .006)); el = Math.max(.15, Math.min(.9, drag[3] + (e.clientY - drag[1]) * .006)); draw(); };
+    function size() { const d = Math.min(3, devicePixelRatio || 1), w = cv.clientWidth; cv.width = Math.round(w * d); cv.height = Math.round(w * d * VH / VW); draw(); }
+    reset(); const ro = new ResizeObserver(size); ro.observe(cv); size(); raf = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
+  },
+});
 </script>
-<script>Demos.hex(document.querySelector('#demo-box'), { step: 1 }, {"s1": "先銑**最大的面**當基準面。工件四周都還沒加工，用平行塊墊高，露出鉗口再銑。", "s2": "**第一面貼緊固定鉗口**，活動鉗口側夾圓桿，把第一面推緊。這樣第二面才會和第一面垂直。", "s3": "**第一面仍然貼固定鉗口**，第二面朝下，活動鉗口側夾圓桿。第三面會和第二面平行。", "s4": "**第一面朝下**放在平行塊上，第二面或第三面貼固定鉗口。兩側都銑好了，不用圓桿。", "s5": "第五面是端面。夾 1、4 面或 2、3 面都可以，夾緊前要用**角尺校正垂直**。", "s6": "工件翻轉，**第五面朝下**放在虎鉗底部，再銑第六面。第六面會和第五面平行。", "guard": "粗銑鑄鐵毛胚時，固定鉗口和活動鉗口都要裝護片，避免黑皮傷到鉗口。", "bad23": "貼固定鉗口的要是已經銑好的第一面，否則銑出來的面不會和第一面垂直。", "bad4": "端面還沒加工，不能拿來定位。改用已經銑好的第二面或第三面貼固定鉗口。", "ok5a": "夾 1、4 面時，讓基準面（第一面）貼固定鉗口最準。", "ok5b": "機具操作第 240 題的公告答案就是夾這兩面（250×15 的側面）。", "foot": "示意圖：工件以 30×60×90 公厘為例。換面、量測、清除切屑前，要先停止主軸；去毛邊後再夾下一面。"});</script>
+<script>
+const TEXTS = {"hex": {"s1": "先銑**最大的面**當基準面。工件四周都還沒加工，用平行塊墊高，露出鉗口再銑。", "s2": "**第一面貼緊固定鉗口**，活動鉗口側夾圓桿，把第一面推緊。這樣第二面才會和第一面垂直。", "s3": "**第一面仍然貼固定鉗口**，第二面朝下，活動鉗口側夾圓桿。第三面會和第二面平行。", "s4": "**第一面朝下**放在平行塊上，第二面或第三面貼固定鉗口。兩側都銑好了，不用圓桿。", "s5": "第五面是端面。夾 1、4 面或 2、3 面都可以，夾緊前要用**角尺校正垂直**。", "s6": "工件翻轉，**第五面朝下**放在虎鉗底部，再銑第六面。第六面會和第五面平行。", "guard": "粗銑鑄鐵毛胚時，固定鉗口和活動鉗口都要裝護片，避免黑皮傷到鉗口。", "bad23": "貼固定鉗口的要是已經銑好的第一面，否則銑出來的面不會和第一面垂直。", "bad4": "端面還沒加工，不能拿來定位。改用已經銑好的第二面或第三面貼固定鉗口。", "ok5a": "夾 1、4 面時，讓基準面（第一面）貼固定鉗口最準。", "ok5b": "機具操作第 240 題的公告答案就是夾這兩面（250×15 的側面）。", "foot": "示意圖：工件以 30×60×90 公厘為例。換面、量測、清除切屑前，要先停止主軸；去毛邊後再夾下一面。"}, "bevel": {"work": "先在工件上**劃出斜面的線**，夾在虎鉗時讓線和鉗口平行，再用平面銑削銑到線。", "work2": "精度要求不高時可以用這個方法。", "vblock": "V 形枕兩面夾角是 90 度，工件的兩個面**靠緊 V 形槽**就會傾斜 45 度，不必再量角度。靠好後用鉗口夾緊再銑。", "vblock2": "銑 45 度斜面最簡易的方法。", "head": "工件平放夾緊，把**主軸頭轉到需要的角度**再銑。進給方向要和主軸頭傾斜的方向垂直。", "head2": "砲塔式銑床可以用。銑完要把主軸頭校正回垂直。", "vise": "鬆開虎鉗底座，依照**刻度盤**轉到需要的角度，鎖緊後再銑。這裡用端銑刀的側面銑出斜面。", "vise2": "要使用底座有刻度盤、可以旋轉的虎鉗。", "table": "一般銑床的床台**不能傾斜**。萬能銑床的床台只能水平轉動，而且進給方向也跟著轉，銑不出斜面。", "table2": "銑斜面不適宜用這個方法。", "foot": "示意圖：形狀和銑削量都簡化。調整主軸頭、虎鉗或工件前，要先停止主軸；調好後確認都已鎖緊再銑。"}}; let stop = null;
+function tab(k) {
+  if (stop) stop(); document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === k)); document.querySelectorAll('[data-for]').forEach((s) => { s.hidden = s.dataset.for !== k; });
+  document.title = document.querySelector(`[data-for="${k}"] h1`).textContent; stop = Demos[k](document.querySelector('#demo-box'), {}, TEXTS[k]);
+}
+const now = () => location.hash === '#bevel' ? 'bevel' : 'hex';
+document.querySelector('.tabs').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b && b.dataset.tab !== now()) location.hash = b.dataset.tab; };
+window.addEventListener('hashchange', () => tab(now())); tab(now());
+</script>
 </body>
 </html>
