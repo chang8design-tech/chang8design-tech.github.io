@@ -1713,7 +1713,7 @@ Object.assign(Demos, {
     new MutationObserver(() => { const s = box.querySelector('.say'); if (!s) { top = 0; reset(); return; } const h = s.offsetHeight; if (h > top) { top = h; box.style.setProperty('--say', h + 'px'); } if (box.offsetHeight > all) { all = box.offsetHeight; box.style.minHeight = all + 'px'; } }).observe(box, { childList: true, subtree: true, characterData: true });
     box.addEventListener('click', (e) => { if (e.target.closest('[data-tab]')) { top = 0; reset(); } }, true); addEventListener('resize', () => { top = 0; reset(); }); }
   function openDemo(k, preset) { $('#demo-t').textContent = DATA.items[k].name; $('#demo').showModal(); stopDemo = Demos[k]($('#demo-box'), preset, DATA.items[k].texts); $('#demo').scrollTop = 0; }
-  function closeDemo() { if ($('#demo').open) $('#demo').close(); if (stopDemo) stopDemo(); stopDemo = null; $('#demo-box').innerHTML = ''; if (location.hash.startsWith('#demo=')) go('#'); }
+  function closeDemo() { if ($('#demo').open) $('#demo').close(); if (stopDemo) stopDemo(); stopDemo = null; $('#demo-box').innerHTML = ''; if (location.hash.startsWith('#demo=')) { if (/[?&]p=1/.test(location.search)) location.href = '../'; else go('#'); } }
   $('#demo').addEventListener('close', () => { if (!$('#demo').open) closeDemo(); });   // 按 Esc 或手機返回鍵；事件會慢一拍，已重新打開就不清
   $('#demo-x').onclick = closeDemo;
   const show = (html) => { $('#app').innerHTML = html; };
