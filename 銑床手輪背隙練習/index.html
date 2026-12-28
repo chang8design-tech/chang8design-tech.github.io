@@ -43,8 +43,8 @@ ol,ul{padding-left:1.4em}[hidden]{display:none!important}
   <canvas id="zoom" role="img" aria-label="從側面看的刻度環，可左右拖曳"></canvas>
   <p class="dim" style="margin-top:6px">這是從側面看刻度環：上半圈固定，箭頭指的就是讀數；下半圈跟著手輪轉，也可以左右拖。</p>
   <div class="keys" id="keys"></div>
-  <div class="row"><button id="zero">⓪ 刻度歸零</button><button id="rel">⓪ 相對歸零</button></div>
-  <p class="dim" style="margin-top:8px"><b>刻度歸零</b>：把刻度環的 0 轉到基準線。<b>相對歸零</b>：從現在的位置重新算，刻度環不動。</p>
+  <div class="row"><button id="zero">⓪ 刻度歸零</button><button id="rel">⓪ 相對歸零</button><button id="lock" aria-pressed="false">🔓 鎖住（扣背隙）</button></div>
+  <p class="dim" style="margin-top:8px"><b>刻度歸零</b>：把刻度環的 0 轉到基準線。<b>相對歸零</b>：從現在的位置重新算，刻度環不動。<b>鎖住（扣背隙）</b>：像用手按住刻度環，空轉的格數不算進刻度；牙面貼住後，刻度才跟著走。</p>
   <p class="dim">電腦：滾輪轉半格；← → 轉一格，加 Ctrl 半格；加 Shift 都是十格</p>
  </section>
  <div>
@@ -84,13 +84,13 @@ const M={
   cross:{t:'中手輪（橫向）',s:'中',d:250,v:.04,big:25,sense:1,BL:4,c:'#22c55e',dia:true,plus:'進刀',minus:'退刀'},
   compound:{t:'小手輪（複式刀座）',s:'小',d:200,v:.02,big:25,sense:1,BL:3,c:'#f97316',plus:'前進',minus:'後退'}}}}['mill'],AX=M.ax,H=.5;
 /* 單位都是「格」，最小半格。dial＝刻度轉了幾格；cnt＝床台走了幾格；gap＝螺桿在間隙裡的位置：BL＝貼住正向牙面，0＝貼住負向牙面；dial0、cnt0＝相對歸零的起點 */
-const S={ax:M.first,mode:'free',BL:AX[M.first].BL,dial:0,zero:0,cnt:0,dial0:0,cnt0:0,gap:AX[M.first].BL,last:0,task:null,done:0,right:0};
+const S={ax:M.first,mode:'free',BL:AX[M.first].BL,dial:0,zero:0,cnt:0,dial0:0,cnt0:0,gap:AX[M.first].BL,last:0,lock:false,task:null,done:0,right:0};
 const sg=v=>v>0?'+':v<0?'−':'',A=()=>AX[S.ax],mm=c=>sg(c)+(A().dia?'Ø':'')+(Math.abs(c)*A().v).toFixed(2),ge=c=>sg(c)+Math.abs(c);
 const real=c=>A().dia?`，刀實走 ${(Math.abs(c)*A().v/2).toFixed(2)} mm`:'';
 function turn(n){
  const s=Math.sign(n);if(!s||(S.task&&S.task.result))return;
  for(let i=0;i<Math.round(Math.abs(n)/H);i++){S.dial+=s*H;
-  if(s>0?S.gap<S.BL:S.gap>0){S.gap+=s*H;S.moving=false}else{S.cnt+=s*H;S.moving=true}
+  if(s>0?S.gap<S.BL:S.gap>0){S.gap+=s*H;S.moving=false;if(S.lock){S.zero+=s*H;S.dial0+=s*H}}else{S.cnt+=s*H;S.moving=true}
   S.last=s}
  draw()}
 /* ---- 手輪 ---- */
@@ -109,7 +109,7 @@ const wrap=v=>{const dv=A().d;return(v%dv+dv)%dv},read=()=>wrap(S.dial-S.zero);
 /* 刻度環的畫面位置 view：拖曳時跟著手指連續轉（可以停在兩條刻度中間），按鈕和滾輪則滑過去；數值以半格為最小單位 */
 let view=0,vz=0,raf=0;const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function paint(){const a=A(),k=a.sense*360/a.d;ring.setAttribute('transform',`rotate(${(view-vz)*k})`);wheel.setAttribute('transform',`rotate(${view*k})`);drawZoom()}
-function glide(){const go=S.dial+(drag?drag.acc/(360/A().d)*A().sense:0),zg=S.zero;cancelAnimationFrame(raf);const f=()=>{const d=go-view,z=zg-vz;if(still||drag||Math.abs(d)<.01&&Math.abs(z)<.01){view=go;vz=zg;paint();return}view+=d*.35;vz+=z*.35;paint();raf=requestAnimationFrame(f)};f()}
+function glide(){const go=S.dial+(drag?drag.acc/(360/A().d)*A().sense:0),r=go-S.dial,zg=S.zero+(S.lock&&(r>0?S.gap<S.BL:r<0&&S.gap>0)?r:0);cancelAnimationFrame(raf);const f=()=>{const d=go-view,z=zg-vz;if(still||drag||Math.abs(d)<.01&&Math.abs(z)<.01){view=go;vz=zg;paint();return}view+=d*.35;vz+=z*.35;paint();raf=requestAnimationFrame(f)};f()}
 const ang=e=>{const r=dial.getBoundingClientRect();return Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)*180/Math.PI};let drag=null;const amt=e=>e.shiftKey?10:e.ctrlKey?H:1,wh=e=>e.shiftKey?10:e.ctrlKey?1:H;
 dial.addEventListener('pointerdown',e=>{dial.setPointerCapture(e.pointerId);drag={a:ang(e),acc:0};dial.style.cursor='grabbing'});
 dial.addEventListener('pointermove',e=>{if(!drag)return;const a=ang(e);let d=a-drag.a;if(d>180)d-=360;if(d<-180)d+=360;drag.a=a;roll(d)});
@@ -123,7 +123,7 @@ addEventListener('keydown',e=>{if(e.target.matches&&e.target.matches('input'))re
 for(const n of[-10,-1,-H,H,1,10]){const b=document.createElement('button');b.textContent=(n>0?'＋':'－')+(Math.abs(n)===H?'半格':Math.abs(n)+' 格');b.dataset.n=n;let t,iv;const stop=()=>{clearTimeout(t);clearInterval(iv)};
  b.addEventListener('pointerdown',e=>{if(e.button)return;turn(n);t=setTimeout(()=>{iv=setInterval(()=>turn(n),80)},420)});for(const x of['pointerup','pointerleave','pointercancel'])b.addEventListener(x,stop);
  b.addEventListener('click',e=>{if(e.detail===0)turn(n)});b.addEventListener('contextmenu',e=>e.preventDefault());$('#keys').append(b)}
-$('#zero').onclick=()=>{S.zero=S.dial;draw()};$('#rel').onclick=()=>{S.dial0=S.dial;S.cnt0=S.cnt;draw()};
+$('#lock').onclick=()=>{S.lock=!S.lock;draw()};$('#zero').onclick=()=>{S.zero=S.dial;draw()};$('#rel').onclick=()=>{S.dial0=S.dial;S.cnt0=S.cnt;draw()};
 /* ---- 圓筒刻度環（從側面看）---- */
 function drawDrum(g, W, H, { pos, div, per, big, sense, sp }) {
   const cx = W / 2, R = cx - 2, tall = H >= 76, bow = H * 0.07, seam = Math.round(H * (tall ? 0.36 : 0.3));
@@ -183,7 +183,7 @@ const TASK={go:{n:'① 單方向',make(){const t=rnd(8,60)*2.5;return{t,q:`${M.t
  back:{n:'② 反方向',make(){const t=-rnd(8,60)*2.5;return{t,q:`剛才一直往＋轉。現在請讓${M.table}反方向（${A().minus}）移動到 <b>${mm(t)} mm</b>。`,h:`換方向會先空轉 ${S.BL} 格，刻度要多轉 ${S.BL} 格。`}}},
  over:{n:'③ 轉過頭',make(){const o=rnd(8,30)/2;return{t:-o,same:true,q:`目標是 <b>${mm(-o)} mm</b>，但是轉過頭了，現在${M.table}在 0。請回到目標，而且最後要<b>從＋方向靠近</b>。`,h:'先往－退，超過目標再多退一些（要超過背隙），再往＋轉回目標。'}}}};
 const reset=()=>{S.cnt=S.dial=S.zero=S.dial0=S.cnt0=0};
-function newTask(k){S.BL=S.gap=A().BL;reset();S.last=1;S.moving=true;S.task={k,...TASK[k].make()};draw()}
+function newTask(k){S.lock=false;S.BL=S.gap=A().BL;reset();S.last=1;S.moving=true;S.task={k,...TASK[k].make()};draw()}
 function submit(){const T=S.task,e=S.cnt-T.t,side=S.gap>=S.BL;let ok=false,m;
  if(e===0&&(!T.same||side)){ok=true;m=T.same?'位置正確，也是從＋方向靠近，背隙已經消除。':T.k==='back'?`正確！刻度多轉了 ${S.BL} 格，補足空轉。`:'正確！'}
  else if(e===0)m='位置對了，但最後不是從＋方向靠近，貼住的是另一邊的牙面，背隙沒有消除。請多退一些，再往＋轉回來。';
@@ -207,7 +207,9 @@ function draw(){const a=A(),r=read(),hide=S.task&&!S.task.result,dd=S.dial-S.dia
  const say=$('#say');say.hidden=!!S.task;say.className='say';
  if(!S.last)say.innerHTML=`轉轉看手輪。${a.sense>0?'順':'逆'}時針是＋（${a.plus}），${a.sense>0?'逆':'順'}時針是－（${a.minus}）。`;
  else if(S.moving){say.className='say ok';say.innerHTML=`${M.table}有跟著動：<b>${S.last>0?a.plus:a.minus}</b>。`}
+ else if(S.lock){say.className='say ok';const left=S.last>0?S.BL-S.gap:S.gap;say.innerHTML=left?`<b>扣背隙中</b>：手輪在轉，刻度鎖住不動。再轉 ${left} 格就貼住。`:`<b>背隙扣完了</b>，牙面已經貼住。再轉下去，刻度和${M.table}會一起動。`}
  else{say.className='say bad';const left=S.last>0?S.BL-S.gap:S.gap;say.innerHTML=left?`<b>空轉中</b>：刻度在動，${M.table}沒有動。還要再轉 ${left} 格才會貼住。`:`空轉結束，牙面已經貼住。<b>再轉下去，${M.table}就會動。</b>`}
+ const lk=$('#lock');lk.setAttribute('aria-pressed',S.lock);lk.textContent=(S.lock?'🔒 已鎖住（扣背隙）':'🔓 鎖住（扣背隙）');lk.disabled=!!S.task;
  $('#bln').textContent=`背隙：${S.BL} 格（${mm(S.BL).slice(1)} mm）`;$('#bl').value=S.BL;
  document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode));document.querySelectorAll('#axes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.x===S.ax));
  document.querySelectorAll('#keys button,#zero,#rel').forEach(b=>b.disabled=!!(S.task&&S.task.result));drawTask()}

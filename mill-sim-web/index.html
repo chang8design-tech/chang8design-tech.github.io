@@ -148,6 +148,7 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px;
   <div class="row"><button data-n="-10">−10 格</button><button data-n="-1">−1 格</button><button data-n="-0.5">−半格</button><button data-n="0.5">+半格</button><button data-n="1">+1 格</button><button data-n="10">+10 格</button></div>
   <div class="read" id="wread"></div>
   <div class="row"><button id="btnDialZero" title="轉動刻度環，把 0 對準基準線">刻度歸零</button><button id="btnCntZero" title="轉了幾格、相對位置從 0 重新算，刻度環不動">相對歸零</button></div>
+  <div class="row"><button id="btnRingLock" title="像用手按住刻度環：換方向時，空轉的格數不算進刻度；牙面貼住後，刻度才跟著走">鎖住（扣背隙）：關</button></div>
   <p class="hint" id="whint"></p>
 
   <h2>自動進給</h2>
@@ -383,7 +384,7 @@ function turn(wk,n){
  const s=Math.sign(n),B=backlash?BL:0;if(!s)return;a.dir=s;
  for(let left=Math.abs(n);left>0;left--){ // 一次走 1 格，最後不足 1 格就走半格
   const h=Math.min(1,left),idle=Math.min(h,s>0?B-a.gap:a.gap),mv=h-idle;
-  a.gap+=s*idle;w.dial+=s*idle;w.count+=s*idle;if(!mv)continue;
+  a.gap+=s*idle;w.dial+=s*idle;if(ringLock)w.zero+=s*idle;else w.count+=s*idle;if(!mv)continue; // 鎖住時，空轉不算進刻度和「轉了幾格」
   const nc=a.cnt+s*mv,np=nc*STEP;
   if(np<a.min||np>a.max){toast(a.name+' 軸已到行程極限');break}
   const old=a.cnt;a.cnt=nc;
@@ -399,7 +400,7 @@ const xWheel=()=>'x';
 const NS='http://www.w3.org/2000/svg';
 const dialSvg=$('#dial');
 function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
-let ring,wheelG;
+let ring,wheelG,ringLock=false; // ringLock＝鎖住刻度環扣背隙
 const drumC=$('#drum'),DW=400,DH=132,DS=12.5;let drumG=null; // 圓筒刻度環
 function buildDial(){
  dialSvg.innerHTML='';
@@ -424,10 +425,11 @@ function buildDial(){
 }
 function drawDial(){
  const w=W[cur],dv=AX[w.ax].divs,more=drag?drag.acc/360*dv:0; // 拖曳時跟著手指連續轉，可以停在兩條刻度中間
- ring.setAttribute('transform',`rotate(${(w.dial+more-w.zero)/dv*360})`);
+ const g=AX[w.ax].gap,rm=ringLock&&backlash&&(more>0?g<BL:more<0&&g>0)?0:more; // 鎖住又在空轉：刻度環不動，只有手輪動
+ ring.setAttribute('transform',`rotate(${(w.dial+rm-w.zero)/dv*360})`);
  wheelG.setAttribute('transform',`rotate(${(w.dial+more)/dv*360})`);
  if(!drumG)sizeDrum();
- drawDrum(drumG,DW,DH,{pos:w.dial+more-w.zero,div:dv,per:STEP,big:25,sense:1,sp:DS});
+ drawDrum(drumG,DW,DH,{pos:w.dial+rm-w.zero,div:dv,per:STEP,big:25,sense:1,sp:DS});
 }
 /*刻度環開始*/
 function drawDrum(g, W, H, { pos, div, per, big, sense, sp }) {
@@ -487,6 +489,7 @@ $$('[data-n]').forEach(b=>{let t,iv;const n=+b.dataset.n;
  b.addEventListener('pointerup',stop);b.addEventListener('pointerleave',stop);b.addEventListener('pointercancel',stop);
 });
 $('#btnDialZero').onclick=()=>{W[cur].zero=W[cur].dial;drawDial();ui()};
+$('#btnRingLock').onclick=e=>{ringLock=!ringLock;e.target.textContent='鎖住（扣背隙）：'+(ringLock?'開':'關');e.target.classList.toggle('on',ringLock);drawDial()};
 $('#btnCntZero').onclick=()=>{W[cur].count=0;W[cur].rel=AX[W[cur].ax].cnt;ui()};
 function selectWheel(k){cur=k;$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.w===k));buildDial();ui()}
 $$('#tabs button').forEach(b=>b.onclick=()=>selectWheel(b.dataset.w));
