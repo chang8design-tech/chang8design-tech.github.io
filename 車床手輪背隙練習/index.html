@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>車床手輪與背隙練習</title>
+<style>
+:root{--bg:#1b2127;--panel:#262e36;--line:#3b4650;--ink:#eef2f5;--dim:#a9b5bf;--gold:#f0a830;--cyan:#44d5dc;--ok:#5fd38a;--bad:#ff8080}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:18px 16px 40px}
+a{color:var(--gold)}h1{color:var(--gold);font-size:clamp(1.4rem,4vw,1.9rem);margin:6px 0 2px}h2{font-size:1.08rem;color:var(--cyan);margin-bottom:6px}
+.dim{color:var(--dim);font-size:.92rem}
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+button{font:inherit;color:var(--ink);background:#313b45;border:1px solid var(--line);border-radius:10px;padding:7px 12px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:hover{border-color:var(--gold)}button:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+button[aria-pressed=true]{background:#6b4a10;border-color:var(--gold);color:#ffe2ad}button.primary{background:var(--gold);border-color:var(--gold);color:#221700;font-weight:700}button:disabled{opacity:.45;cursor:default}
+.wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+#dial{display:block;width:100%;max-width:430px;margin:0 auto;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#nut{display:block;width:100%;height:auto;background:#151a1f;border-radius:10px}#zoom{display:block;width:100%;aspect-ratio:400/132;margin-top:8px;touch-action:none;cursor:ew-resize}
+.keys{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:10px}.keys button{padding:7px 2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.tb{font-style:normal}.read{display:grid;grid-template-columns:1fr 1fr;gap:8px}.read div{background:#151a1f;border-radius:10px;padding:8px 12px}.read b{display:block;font:700 1.45rem/1.3 Consolas,ui-monospace,monospace;color:#8dffb0}.read span{color:var(--dim);font-size:.86rem}
+.say{border-left:4px solid var(--cyan);padding:6px 12px;margin-top:10px;background:#1d252c;border-radius:0 8px 8px 0}.say.ok{border-color:var(--ok)}.say.bad{border-color:var(--bad)}.say b{color:#ffd27d}
+label.sl{display:block;margin-top:10px}input[type=range]{width:100%;accent-color:var(--gold);min-height:32px}
+ol,ul{padding-left:1.4em}[hidden]{display:none!important}
+@media(max-width:480px){.keys{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}#dial{max-width:330px}}
+</style>
+</head>
+<body>
+<main>
+<a href="https://chang8design-tech.github.io/">← 機械學習首頁</a>
+<h1>車床手輪與背隙練習</h1>
+<p class="dim">用滑鼠或手指轉手輪。換方向時，刻度會先空轉一小段，<span class="tb"></span>才開始動，這就是<b>背隙</b>。</p>
+<div class="modes" id="modes" role="group" aria-label="練習方式"></div>
+<div class="wrap">
+ <section class="card">
+  <div class="row" style="margin:0 0 6px" id="axes" role="group" aria-label="選擇手輪"></div>
+  <svg id="dial" viewBox="-172 -172 344 344" role="img" aria-label="手輪刻度盤，可拖曳轉動；也可以用左右方向鍵"></svg>
+  <canvas id="zoom" role="img" aria-label="從側面看的刻度環，可左右拖曳"></canvas>
+  <p class="dim" style="margin-top:6px">這是從側面看刻度環：上半圈固定，箭頭指的就是讀數；下半圈跟著手輪轉，也可以左右拖。</p>
+  <div class="keys" id="keys"></div>
+  <div class="row"><button id="zero">⓪ 刻度歸零</button><button id="rel">⓪ 相對歸零</button></div>
+  <p class="dim" style="margin-top:8px"><b>刻度歸零</b>：把刻度環的 0 轉到基準線。<b>相對歸零</b>：從現在的位置重新算，刻度環不動。</p>
+  <p class="dim">電腦：滾輪轉半格；← → 轉一格，加 Ctrl 半格；加 Shift 都是十格</p>
+ </section>
+ <div>
+  <section class="card" id="task" hidden></section>
+  <section class="card">
+   <h2>現在的讀數</h2>
+   <div class="read"><div><span>刻度讀數</span><b id="rd"></b><span id="rdn"></span></div><div><span>轉了（相對）</span><b id="rt"></b><span id="rtn"></span></div><div><span><i class="tb"></i>相對位置</span><b id="rr"></b><span id="rrn"></span></div><div><span><i class="tb"></i>絕對位置</span><b id="rp"></b><span id="rpn"></span></div></div>
+   <div class="say" id="say" role="status"></div>
+  </section>
+  <section class="card" id="nutcard">
+   <h2 id="nuth"></h2>
+   <svg id="nut" viewBox="0 0 400 190" role="img" aria-label="螺桿牙面推動螺帽的示意圖"></svg>
+   <div id="set"><label class="sl"><span id="bln"></span><input id="bl" type="range" min="0" max="10" step="1" value="3"></label>
+   <p class="dim">拉到 0 就是沒有背隙，可以比較差別。</p><p class="dim" id="nutn"></p></div>
+  </section>
+  <section class="card"><h2>重點</h2><ul>
+   <li id="k1"></li>
+   <li>刻度可以停在<b>兩條線中間</b>，那就是半格。<span id="k2"></span></li>
+   <li>換方向時，先空轉的格數就是背隙，這時<span class="tb"></span><b>沒有動</b>。</li>
+   <li>轉過頭了，要<b>多退一些</b>（超過背隙），再<b>從原來的方向</b>轉回目標。</li>
+   <li>每次都從同一個方向靠近目標，背隙就不會影響尺寸。</li></ul>
+   <p class="dim">刻度、方向和背隙預設值都和「車床模擬器」相同，實際機台以現場標示為準。</p></section>
+ </div>
+</div>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+/* 兩台機器的設定，數值和模擬器相同。d＝一圈幾格；v＝一格幾 mm；big＝每幾格標數字；sense：1＝順時針是＋，−1＝逆時針是＋；BL＝背隙預設格數；dia＝刻度是直徑值 */
+const M={
+ mill:{table:'床台',first:'X',ax:{
+  X:{t:'X 手輪（左右）',s:'X',d:250,v:.02,big:25,sense:1,BL:3,plus:'往右',minus:'往左'},
+  Y:{t:'Y 手輪（前後）',s:'Y',d:250,v:.02,big:25,sense:1,BL:3,plus:'往機柱',minus:'往操作者'},
+  Z:{t:'Z 手輪（上下）',s:'Z',d:125,v:.02,big:25,sense:1,BL:3,plus:'往上',minus:'往下'}}},
+ lathe:{table:'拖板',first:'cross',ax:{
+  carriage:{t:'大手輪（縱向）',s:'大',d:200,v:.1,big:10,sense:-1,BL:3,c:'#3b82f6',rack:true,plus:'往夾頭',minus:'往尾座'},
+  cross:{t:'中手輪（橫向）',s:'中',d:250,v:.04,big:25,sense:1,BL:4,c:'#22c55e',dia:true,plus:'進刀',minus:'退刀'},
+  compound:{t:'小手輪（複式刀座）',s:'小',d:200,v:.02,big:25,sense:1,BL:3,c:'#f97316',plus:'前進',minus:'後退'}}}}['lathe'],AX=M.ax,H=.5;
+/* 單位都是「格」，最小半格。dial＝刻度轉了幾格；cnt＝床台走了幾格；gap＝螺桿在間隙裡的位置：BL＝貼住正向牙面，0＝貼住負向牙面；dial0、cnt0＝相對歸零的起點 */
+const S={ax:M.first,mode:'free',BL:AX[M.first].BL,dial:0,zero:0,cnt:0,dial0:0,cnt0:0,gap:AX[M.first].BL,last:0,task:null,done:0,right:0};
+const sg=v=>v>0?'+':v<0?'−':'',A=()=>AX[S.ax],mm=c=>sg(c)+(A().dia?'Ø':'')+(Math.abs(c)*A().v).toFixed(2),ge=c=>sg(c)+Math.abs(c);
+const real=c=>A().dia?`，刀實走 ${(Math.abs(c)*A().v/2).toFixed(2)} mm`:'';
+function turn(n){
+ const s=Math.sign(n);if(!s||(S.task&&S.task.result))return;
+ for(let i=0;i<Math.round(Math.abs(n)/H);i++){S.dial+=s*H;
+  if(s>0?S.gap<S.BL:S.gap>0){S.gap+=s*H;S.moving=false}else{S.cnt+=s*H;S.moving=true}
+  S.last=s}
+ draw()}
+/* ---- 手輪 ---- */
+const el=(t,a,p,x)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);if(x!==undefined)e.textContent=x;p&&p.appendChild(e);return e};
+const dial=$('#dial');let ring,wheel;
+function buildDial(){dial.innerHTML='<defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f7f9"/><stop offset=".5" stop-color="#bcc6cd"/><stop offset="1" stop-color="#e3e8eb"/></linearGradient><radialGradient id="g2" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#6a747d"/><stop offset="1" stop-color="#15191d"/></radialGradient></defs>';
+ const a=A(),dv=a.d;el('circle',{r:149,fill:'#0f1317'},dial);ring=el('g',{},dial);el('circle',{r:142,fill:'url(#g1)',stroke:'#7d8a94'},ring);
+ for(let i=0;i<dv;i++){const big=i%a.big===0,mid=i%5===0,g=el('g',{transform:`rotate(${-a.sense*i/dv*360})`},ring);el('line',{y1:-142,y2:-142+(big?20:mid?13:7),stroke:'#18212a','stroke-width':big?2.2:mid?1.3:.8},g);if(big)el('text',{y:-108,'text-anchor':'middle','font-size':14,'font-weight':700,fill:'#18212a'},g,num(i*a.v))}
+ wheel=el('g',{},dial);el('circle',{r:88,fill:'none',stroke:'url(#g2)','stroke-width':16},wheel);el('circle',{r:91,fill:'none',stroke:a.c||'#8b97a1','stroke-width':a.c?4:1.5,opacity:a.c?1:.6},wheel);
+ for(let i=0;i<3;i++)el('rect',{x:-7,y:-84,width:14,height:84,rx:6,fill:'#30383f',stroke:'#5b6770',transform:`rotate(${i*120+60})`},wheel);
+ el('circle',{r:26,fill:'url(#g2)',stroke:'#7d8a94'},wheel);el('circle',{cy:-88,r:15,fill:'url(#g2)',stroke:'#cfd8de','stroke-width':1.5},wheel);
+ el('path',{d:'M0 -146L-9 -168L9 -168Z',fill:'#f0701e',stroke:'#fff','stroke-width':1},dial);el('text',{y:7,'text-anchor':'middle','font-size':20,'font-weight':700,fill:'#fff'},dial,a.s);
+ el('text',{x:158*a.sense,y:-112,'text-anchor':'middle','font-size':17,'font-weight':700,fill:'#8dffb0'},dial,a.sense>0?'＋↻':'↺＋');el('text',{x:-158*a.sense,y:-112,'text-anchor':'middle','font-size':17,'font-weight':700,fill:'#ffb0b0'},dial,a.sense>0?'↺－':'－↻')}
+const num=v=>v===0?'0':String(+v.toFixed(2));
+const wrap=v=>{const dv=A().d;return(v%dv+dv)%dv},read=()=>wrap(S.dial-S.zero);
+/* 刻度環的畫面位置 view：拖曳時跟著手指連續轉（可以停在兩條刻度中間），按鈕和滾輪則滑過去；數值以半格為最小單位 */
+let view=0,vz=0,raf=0;const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function paint(){const a=A(),k=a.sense*360/a.d;ring.setAttribute('transform',`rotate(${(view-vz)*k})`);wheel.setAttribute('transform',`rotate(${view*k})`);drawZoom()}
+function glide(){const go=S.dial+(drag?drag.acc/(360/A().d)*A().sense:0),zg=S.zero;cancelAnimationFrame(raf);const f=()=>{const d=go-view,z=zg-vz;if(still||drag||Math.abs(d)<.01&&Math.abs(z)<.01){view=go;vz=zg;paint();return}view+=d*.35;vz+=z*.35;paint();raf=requestAnimationFrame(f)};f()}
+const ang=e=>{const r=dial.getBoundingClientRect();return Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)*180/Math.PI};let drag=null;const amt=e=>e.shiftKey?10:e.ctrlKey?H:1,wh=e=>e.shiftKey?10:e.ctrlKey?1:H;
+dial.addEventListener('pointerdown',e=>{dial.setPointerCapture(e.pointerId);drag={a:ang(e),acc:0};dial.style.cursor='grabbing'});
+dial.addEventListener('pointermove',e=>{if(!drag)return;const a=ang(e);let d=a-drag.a;if(d>180)d-=360;if(d<-180)d+=360;drag.a=a;roll(d)});
+function roll(d){drag.acc+=d;const per=360/A().d*H*A().sense,n=Math.trunc(drag.acc/per+Math.sign(drag.acc/per)*1e-6);if(n){drag.acc-=n*per;turn(n*H)}else glide()} // d＝手輪轉了幾度
+for(const t of['pointerup','pointercancel'])dial.addEventListener(t,()=>{drag=null;dial.style.cursor='grab';glide()});
+for(const o of[dial,$('#zoom')])o.addEventListener('wheel',e=>{e.preventDefault();turn(((e.deltaY||e.deltaX)<0?1:-1)*wh(e))},{passive:false});
+{const z=$('#zoom');z.addEventListener('pointerdown',e=>{z.setPointerCapture(e.pointerId);drag={x:e.clientX,acc:0}});
+z.addEventListener('pointermove',e=>{if(!drag)return;const d=(e.clientX-drag.x)*ZW/z.clientWidth/ZS*360/A().d;drag.x=e.clientX;roll(d)});
+for(const t of['pointerup','pointercancel'])z.addEventListener(t,()=>{drag=null;glide()})}
+addEventListener('keydown',e=>{if(e.target.matches&&e.target.matches('input'))return;const s={ArrowRight:1,ArrowLeft:-1}[e.key];if(s){e.preventDefault();turn(s*amt(e))}});
+for(const n of[-10,-1,-H,H,1,10]){const b=document.createElement('button');b.textContent=(n>0?'＋':'－')+(Math.abs(n)===H?'半格':Math.abs(n)+' 格');b.dataset.n=n;let t,iv;const stop=()=>{clearTimeout(t);clearInterval(iv)};
+ b.addEventListener('pointerdown',e=>{if(e.button)return;turn(n);t=setTimeout(()=>{iv=setInterval(()=>turn(n),80)},420)});for(const x of['pointerup','pointerleave','pointercancel'])b.addEventListener(x,stop);
+ b.addEventListener('click',e=>{if(e.detail===0)turn(n)});b.addEventListener('contextmenu',e=>e.preventDefault());$('#keys').append(b)}
+$('#zero').onclick=()=>{S.zero=S.dial;draw()};$('#rel').onclick=()=>{S.dial0=S.dial;S.cnt0=S.cnt;draw()};
+/* ---- 圓筒刻度環（從側面看）---- */
+function drawDrum(g, W, H, { pos, div, per, big, sense, sp }) {
+  const cx = W / 2, R = cx - 2, tall = H >= 76, bow = H * 0.07, seam = Math.round(H * (tall ? 0.36 : 0.3));
+  const label = (v) => String(+v.toFixed(2));
+  g.clearRect(0, 0, W, H);
+  g.save();
+  g.beginPath(); g.ellipse(cx, bow, R, bow, 0, Math.PI, 2 * Math.PI); g.lineTo(cx + R, H - bow); g.ellipse(cx, H - bow, R, bow, 0, 0, Math.PI); g.closePath(); g.clip();
+  const metal = g.createLinearGradient(cx - R, 0, cx + R, 0);
+  for (const [at, c] of [[0, '#3c4348'], [0.1, '#7d868d'], [0.3, '#c9d0d4'], [0.48, '#f6f8f9'], [0.56, '#eef1f3'], [0.74, '#bcc4c9'], [0.91, '#737c83'], [1, '#363d42']]) metal.addColorStop(at, c);
+  g.fillStyle = metal; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(30,42,52,.34)'; g.fillRect(0, 0, W, seam);            // 固定環比較暗，和會轉的刻度環分得開
+  const shade = g.createLinearGradient(0, seam, 0, seam + H * 0.07);
+  shade.addColorStop(0, 'rgba(0,0,0,.3)'); shade.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = shade; g.fillRect(0, seam, W, H * 0.07);
+  g.fillStyle = '#1a2127'; g.fillRect(0, seam - 1, W, 1.4);
+  const base = Math.floor(pos), part = pos - base, n = Math.ceil(1.5 * R / sp);
+  g.textAlign = 'center'; g.textBaseline = 'top';
+  for (let k = -n; k <= n; k++) {
+    const t = (k - part) * sp / R;                                          // 繞著圓筒的角度
+    if (Math.abs(t) > 1.5) continue;
+    const c = Math.cos(t), x = cx - sense * R * Math.sin(t), i = (((base + k) % div) + div) % div, major = i % big === 0, mid = i % 5 === 0;
+    const len = H * (major ? (tall ? 0.27 : 0.32) : mid ? (tall ? 0.17 : 0.25) : 0.12), w = (major ? 2.4 : mid ? 1.8 : 1.3) * Math.max(0.4, c);
+    g.globalAlpha = 0.4 + 0.6 * c; g.fillStyle = '#0d1317';
+    g.fillRect(x - w / 2, seam, w, len);
+    if (!major && !(mid && tall)) continue;
+    g.save(); g.translate(x, seam + len + H * 0.025); g.scale(Math.max(c, 0.05), 1);
+    g.font = `${major ? 700 : 500} ${major ? Math.max(13, H * 0.2) : Math.max(11, H * 0.115)}px Consolas, "Noto Sans TC", sans-serif`;
+    g.fillText(label(i * per), 0, 0); g.restore();
+  }
+  g.globalAlpha = 1; g.restore();
+  // 固定環上的箭頭，尖端就是讀數的位置
+  const a = tall ? H * 0.055 : 6, top = seam * (tall ? 0.24 : 0.15), neck = seam - a * 1.9, s = tall ? a * 0.38 : 0;
+  g.beginPath();
+  if (s) { g.moveTo(cx - s, top); g.lineTo(cx + s, top); g.lineTo(cx + s, neck); }
+  g.lineTo(cx + a, neck); g.lineTo(cx, seam); g.lineTo(cx - a, neck); if (s) g.lineTo(cx - s, neck);
+  g.closePath(); g.fillStyle = '#e8590c'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1; g.stroke();
+}
+const zoom=$('#zoom'),ZW=400,ZH=132,ZS=12.5;let zg=null;
+function sizeZoom(){const k=(zoom.clientWidth||ZW)*Math.min(devicePixelRatio||1,3)/ZW;zoom.width=Math.round(ZW*k);zoom.height=Math.round(ZH*k);zg=zoom.getContext('2d');zg.setTransform(k,0,0,k,0,0)}
+function drawZoom(){if(!zg)sizeZoom();const a=A();drawDrum(zg,ZW,ZH,{pos:wrap(view-vz),div:a.d,per:a.v,big:a.big,sense:a.sense,sp:ZS})}
+new ResizeObserver(()=>{sizeZoom();drawZoom()}).observe(zoom);
+/* ---- 螺桿與螺帽 ---- */
+function drawNut(){const g=$('#nut');g.innerHTML='';const P=64,gp=S.BL*2.6,tw=P/2,tp=10;
+ const table=Math.max(-55,Math.min(55,S.cnt*.5)),screw=((table+(S.gap-S.BL/2)*2.6)%P+P)%P; // 螺帽跟床台移動，太遠時畫面跟著走；screw＝螺桿牙的位置
+ const c=el('clipPath',{id:'cn'},g);el('rect',{x:70,y:0,width:260,height:190},c);
+ const nut=el('g',{'clip-path':'url(#cn)'},el('g',{transform:`translate(${table} 0)`},g)),pt=(x,y)=>x.toFixed(1)+' '+y;let d='M0 34';
+ for(let k=-2;k<8;k++){const x=k*P;d+=`L${pt(x-tw/2-gp/2-tp/2+0,92)}L${pt(x-tw/2-gp/2+tp/2,60)}L${pt(x+tw/2+gp/2-tp/2,60)}L${pt(x+tw/2+gp/2+tp/2,92)}`}
+ el('path',{d:d+'L480 92L480 34Z',fill:'#c98f45',stroke:'#ffe0ae','stroke-width':1.5},nut);
+ let s='M-80 150';for(let k=-2;k<8;k++){const x=screw+k*P;s+=`L${pt(x-tw/2-tp/2,96)}L${pt(x-tw/2+tp/2,64)}L${pt(x+tw/2-tp/2,64)}L${pt(x+tw/2+tp/2,96)}`}
+ el('path',{d:s+'L480 96L480 150L-80 150Z',fill:'#8795a0',stroke:'#e6edf1','stroke-width':1.5},g);
+ const side=S.BL?(S.gap>=S.BL?1:S.gap<=0?-1:0):S.last;
+ if(side)for(let k=-2;k<8;k++){const x=screw+k*P+side*tw/2;if(x>table+76&&x<table+324)el('line',{x1:x-side*tp/2,y1:64,x2:x+side*tp/2,y2:93,stroke:'#5fd38a','stroke-width':5,'stroke-linecap':'round'},g)}
+ el('text',{x:200+table,y:24,'text-anchor':'middle','font-size':15,fill:'#ffd9a0'},g,A().rack?'往復台這一側（一起動）':`螺帽（和${M.table}一起動）`);el('text',{x:200,y:136,'text-anchor':'middle','font-size':15,fill:'#10161b','font-weight':700},g,A().rack?'手輪這一側（齒輪帶動）':'螺桿（手輪帶動）');
+ el('text',{x:200,y:176,'text-anchor':'middle','font-size':15,'font-weight':700,fill:side?'#5fd38a':'#ff8080'},g,side?`綠色牙面貼住，可以推動${M.table}`:`兩邊都沒貼住：手輪空轉，${M.table}不動`)}
+/* ---- 練習題 ---- */
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const TASK={go:{n:'① 單方向',make(){const t=rnd(8,60)*2.5;return{t,q:`${M.table}現在在 0。請讓${M.table}往＋（${A().plus}）移動到 <b>${mm(t)} mm</b>。`,h:`方向沒有換，間隙已經貼住：轉幾格，${M.table}就走幾格。`}}},
+ back:{n:'② 反方向',make(){const t=-rnd(8,60)*2.5;return{t,q:`剛才一直往＋轉。現在請讓${M.table}反方向（${A().minus}）移動到 <b>${mm(t)} mm</b>。`,h:`換方向會先空轉 ${S.BL} 格，刻度要多轉 ${S.BL} 格。`}}},
+ over:{n:'③ 轉過頭',make(){const o=rnd(8,30)/2;return{t:-o,same:true,q:`目標是 <b>${mm(-o)} mm</b>，但是轉過頭了，現在${M.table}在 0。請回到目標，而且最後要<b>從＋方向靠近</b>。`,h:'先往－退，超過目標再多退一些（要超過背隙），再往＋轉回目標。'}}}};
+const reset=()=>{S.cnt=S.dial=S.zero=S.dial0=S.cnt0=0};
+function newTask(k){S.BL=S.gap=A().BL;reset();S.last=1;S.moving=true;S.task={k,...TASK[k].make()};draw()}
+function submit(){const T=S.task,e=S.cnt-T.t,side=S.gap>=S.BL;let ok=false,m;
+ if(e===0&&(!T.same||side)){ok=true;m=T.same?'位置正確，也是從＋方向靠近，背隙已經消除。':T.k==='back'?`正確！刻度多轉了 ${S.BL} 格，補足空轉。`:'正確！'}
+ else if(e===0)m='位置對了，但最後不是從＋方向靠近，貼住的是另一邊的牙面，背隙沒有消除。請多退一些，再往＋轉回來。';
+ else if(T.k==='back'&&e===S.BL)m=`差了 ${S.BL} 格，剛好是背隙。換方向時，前 ${S.BL} 格是空轉，${M.table}沒有動。`;
+ else if(T.same&&e===-S.BL)m=`差了 ${S.BL} 格，剛好是背隙。退回去再往＋轉時，前 ${S.BL} 格也是空轉。`;
+ else m=`${M.table}在 ${mm(S.cnt)} mm，目標是 ${mm(T.t)} mm，差 ${Math.abs(e)} 格（${mm(Math.abs(e)).slice(1)} mm）。`;
+ T.result={ok,m};S.done++;if(ok)S.right++;draw()}
+function drawTask(){const b=$('#task'),T=S.task;b.hidden=!T;if(!T){b.dataset.k='';return}const key=JSON.stringify([T,S.done]);if(b.dataset.k===key)return;b.dataset.k=key;
+ b.innerHTML=`<h2>練習：${TASK[T.k].n.slice(2)}</h2><p>${T.q}</p><p class="dim">位置先藏起來，只能看手輪刻度。1 格＝${A().dia?'Ø':''}${A().v} mm，背隙 ${S.BL} 格。${A().dia?'數字是直徑值。':''}</p>`+(T.result?`<div class="say ${T.result.ok?'ok':'bad'}" role="status"><b>${T.result.ok?'○ 答對了':'✕ 再想一下'}</b><br>${T.result.m}</div>`:'<details><summary>看提示</summary><p>'+T.h+'</p></details>')+`<div class="row">${T.result?'<button class="primary" data-a="next">下一題</button>':'<button class="primary" data-a="ok">我轉好了</button>'}<span class="dim">答對 ${S.right}／${S.done} 題</span></div>`;
+ b.querySelector('[data-a]').onclick=()=>T.result?newTask(T.k):submit()}
+/* ---- 畫面 ---- */
+function draw(){const a=A(),r=read(),hide=S.task&&!S.task.result,dd=S.dial-S.dial0,cc=S.cnt-S.cnt0;
+ glide();
+ $('#rd').textContent=(a.dia?'Ø':'')+(r*a.v).toFixed(2)+' mm';$('#rdn').textContent=`第 ${r} 格`;
+ $('#rt').textContent=ge(dd)+' 格';$('#rtn').textContent=`× ${a.v} ＝ ${mm(dd)} mm`;
+ $('#rr').textContent=hide?'？':mm(cc)+' mm';$('#rrn').textContent=hide?'練習時先藏起來':`走了 ${ge(cc)} 格${real(cc)}`;
+ $('#rp').textContent=hide?'？':mm(S.cnt)+' mm';$('#rpn').textContent=hide?'按「我轉好了」才會顯示':`從起點走了 ${ge(S.cnt)} 格${real(S.cnt)}`;$('#nutcard').hidden=!!hide;$('#set').hidden=!!S.task;if(!hide)drawNut();
+ $('#nuth').textContent=a.rack?'齒輪和齒條（示意，間隙放大畫）':'螺桿和螺帽（間隙放大畫）';$('#nutn').textContent=a.rack?'大手輪是用小齒輪和齒條傳動，不是螺桿，但背隙的道理一樣。':'';
+ $('#k1').innerHTML=`<b>1 格＝${a.dia?'直徑 ':''}${a.v} mm，半格＝${num(a.v/2)} mm。</b>${a.t.split('（')[0]}一圈 ${a.d} 格＝${a.dia?'直徑 ':''}${num(a.d*a.v)} mm。${a.dia?'刻度是直徑值：進 1 格，直徑少 0.04 mm，刀子實際只走 0.02 mm。':''}`;
+ $('#k2').textContent=`例如第 1 格是 ${a.dia?'Ø':''}${num(a.v)}，半格是 ${a.dia?'Ø':''}${num(a.v/2)}。`;
+ const say=$('#say');say.hidden=!!S.task;say.className='say';
+ if(!S.last)say.innerHTML=`轉轉看手輪。${a.sense>0?'順':'逆'}時針是＋（${a.plus}），${a.sense>0?'逆':'順'}時針是－（${a.minus}）。`;
+ else if(S.moving){say.className='say ok';say.innerHTML=`${M.table}有跟著動：<b>${S.last>0?a.plus:a.minus}</b>。`}
+ else{say.className='say bad';const left=S.last>0?S.BL-S.gap:S.gap;say.innerHTML=left?`<b>空轉中</b>：刻度在動，${M.table}沒有動。還要再轉 ${left} 格才會貼住。`:`空轉結束，牙面已經貼住。<b>再轉下去，${M.table}就會動。</b>`}
+ $('#bln').textContent=`背隙：${S.BL} 格（${mm(S.BL).slice(1)} mm）`;$('#bl').value=S.BL;
+ document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode));document.querySelectorAll('#axes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.x===S.ax));
+ document.querySelectorAll('#keys button,#zero,#rel').forEach(b=>b.disabled=!!(S.task&&S.task.result));drawTask()}
+$('#bl').oninput=e=>{S.BL=+e.target.value;S.gap=S.last<0?0:S.BL;S.moving=true;draw()};
+function free(){S.task=null;S.BL=+$('#bl').value;S.gap=S.BL;reset();S.last=0;draw()}
+for(const[m,n]of[['free','自由操作'],...Object.entries(TASK).map(([k,v])=>[k,v.n])]){const b=document.createElement('button');b.textContent=n;b.dataset.m=m;b.onclick=()=>{S.mode=m;m==='free'?free():newTask(m)};$('#modes').append(b)}
+for(const x in AX){const b=document.createElement('button');b.textContent=AX[x].t;b.dataset.x=x;b.onclick=()=>{S.ax=x;S.BL=A().BL;$('#bl').value=S.BL;view=vz=0;buildDial();S.mode==='free'?free():newTask(S.mode)};$('#axes').append(b)}
+document.querySelectorAll('.tb').forEach(e=>e.textContent=M.table);buildDial();draw();
+</script>
+</body>
+</html>

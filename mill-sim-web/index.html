@@ -59,6 +59,7 @@ aside h2:first-child{margin-top:0}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
 .row button{flex:1}
+#drum{display:block;width:100%;aspect-ratio:400/132;margin:2px 0 8px;touch-action:none;cursor:ew-resize}
 #dial{display:block;margin:4px auto;width:100%;max-width:280px;aspect-ratio:1;touch-action:none;cursor:grab;user-select:none}
 .read{font:600 14px/1.6 ui-monospace,Consolas,monospace;background:var(--btn);border-radius:8px;padding:6px 10px}
 .read span{float:right;color:var(--acc)}
@@ -143,9 +144,10 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px;
    <button data-w="x" class="on">X</button><button data-w="y">Y</button><button data-w="z">Z</button>
   </div>
   <svg id="dial" viewBox="-150 -170 300 320"></svg>
-  <div class="row"><button data-n="-10">−10 格</button><button data-n="-1">−1 格</button><button data-n="1">+1 格</button><button data-n="10">+10 格</button></div>
+  <canvas id="drum" role="img" aria-label="從側面看的刻度環，箭頭指的是讀數，可左右拖曳"></canvas>
+  <div class="row"><button data-n="-10">−10 格</button><button data-n="-1">−1 格</button><button data-n="-0.5">−半格</button><button data-n="0.5">+半格</button><button data-n="1">+1 格</button><button data-n="10">+10 格</button></div>
   <div class="read" id="wread"></div>
-  <div class="row"><button id="btnDialZero" title="轉動刻度環，把 0 對準基準線">刻度歸零</button><button id="btnCntZero" title="轉了幾格從 0 重新算">數值歸零</button></div>
+  <div class="row"><button id="btnDialZero" title="轉動刻度環，把 0 對準基準線">刻度歸零</button><button id="btnCntZero" title="轉了幾格、相對位置從 0 重新算，刻度環不動">相對歸零</button></div>
   <p class="hint" id="whint"></p>
 
   <h2>自動進給</h2>
@@ -170,13 +172,13 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px;
 <div id="help"><div>
  <h3 style="margin-top:0">操作說明</h3>
  <table>
-  <tr><th>轉手輪</th><td>在右邊手輪圖上<b>拖曳畫圓</b>（X、Y、Z 各一個手輪），順時針為正；滑鼠滾輪轉 1 格，按住 <kbd>Shift</kbd> 轉 10 格</td></tr>
+  <tr><th>轉手輪</th><td>在右邊手輪圖上<b>拖曳畫圓</b>（X、Y、Z 各一個手輪），順時針為正；滑鼠滾輪轉半格（往上滾是＋），按住 <kbd>Shift</kbd> 轉 10 格</td></tr>
   <tr><th>方向</th><td>面對機台：X 工作台往右為正；Y 工作台往機柱方向（遠離自己）為正；Z 床台往上為正；套筒刀具往下為正</td></tr>
-  <tr><th>刻度</th><td>每格 0.02 mm；X、Y 一圈 5 mm（250 格），Z 一圈 2.5 mm（125 格）</td></tr>
+  <tr><th>刻度</th><td>每格 0.02 mm；X、Y 一圈 5 mm（250 格），Z 一圈 2.5 mm（125 格）；最小可以轉半格（0.01 mm）</td></tr>
   <tr><th>鍵盤</th><td><kbd>←</kbd><kbd>→</kbd> X 軸　<kbd>↑</kbd><kbd>↓</kbd> Y 軸　<kbd>PageUp</kbd><kbd>PageDown</kbd> Z 軸　<kbd>空白鍵</kbd> 主軸正轉／停止　<kbd>Esc</kbd> 緊急停止</td></tr>
   <tr><th>背隙</th><td>手輪換方向時，刻度會先空轉 3 格，床台才開始動（上方按鈕可關閉）</td></tr>
   <tr><th>刻度環</th><td>刻度環跟著手輪一起轉，讀基準線（橘色或紅色記號）對到的數字</td></tr><tr><th>刻度歸零</th><td>像實機轉刻度環一樣，把 0 對準基準線，床台不動</td></tr>
-  <tr><th>數值歸零</th><td>「轉了幾格」從 0 重新計算</td></tr>
+  <tr><th>相對歸零</th><td>「轉了幾格」和「相對位置」從 0 重新算，刻度環和絕對位置不變</td></tr>
   <tr><th>主軸</th><td>換高低速檔要先停止；轉速旋鈕在運轉中也可以調整</td></tr>
   <tr><th>鎖緊</th><td>鎖緊的軸轉不動手輪；X 左右任一鎖緊，X 就不能動。套筒拉桿下拉放開後，會問要不要鎖緊</td></tr>
   <tr><th>3D 畫面</th><td>左鍵拖曳旋轉、右鍵平移、滾輪縮放；滑鼠移到零件上會顯示名稱，點手輪可切換到該手輪</td></tr>
@@ -206,11 +208,11 @@ const AX={
  y:{key:'y',name:'Y',divs:250,min:-290,max:290,cnt:0},
  z:{key:'z',name:'Z',divs:125,min:0,max:1000,cnt:Math.round(600/STEP)}
 };
-for(const a of Object.values(AX)){a.dir=1;a.slack=0}
+for(const a of Object.values(AX)){a.dir=1;a.gap=BL}  // gap＝螺桿在間隙裡的位置：BL＝貼住＋向牙面，0＝貼住－向牙面（和手輪背隙練習、車床模擬器同一種算法）
 const W={ // 手輪（X 左右共用 X 軸，但各有自己的刻度環）
- x:{ax:'x',label:'X 手輪',dial:0,zero:0,count:0},
- y:{ax:'y',label:'Y 手輪',dial:0,zero:0,count:0},
- z:{ax:'z',label:'Z 手輪',dial:0,zero:0,count:0}
+ x:{ax:'x',label:'X 手輪',dial:0,zero:0,count:0,rel:AX.x.cnt},
+ y:{ax:'y',label:'Y 手輪',dial:0,zero:0,count:0,rel:AX.y.cnt},
+ z:{ax:'z',label:'Z 手輪',dial:0,zero:0,count:0,rel:AX.z.cnt}
 };
 const LOCK={xl:false,xr:false,y:false,q:false};
 let cur='x', backlash=true;
@@ -378,16 +380,15 @@ function axisLocked(k){return k==='x'?(LOCK.xl||LOCK.xr):k==='y'?LOCK.y:false}
 function turn(wk,n){
  const w=W[wk],a=AX[w.ax];lastAx=w.ax;
  if(axisLocked(w.ax)){toast(a.name+' 軸已鎖緊，請先放鬆鎖緊裝置');return}
- const s=Math.sign(n);
- for(let i=0;i<Math.abs(n);i++){
-  if(backlash&&s!==a.dir){a.slack=BL;a.dir=s}
-  else if(!backlash)a.dir=s;
-  if(backlash&&a.slack>0){a.slack--;w.dial+=s;w.count+=s;continue}
-  const nc=a.cnt+s,np=nc*STEP;
+ const s=Math.sign(n),B=backlash?BL:0;if(!s)return;a.dir=s;
+ for(let left=Math.abs(n);left>0;left--){ // 一次走 1 格，最後不足 1 格就走半格
+  const h=Math.min(1,left),idle=Math.min(h,s>0?B-a.gap:a.gap),mv=h-idle;
+  a.gap+=s*idle;w.dial+=s*idle;w.count+=s*idle;if(!mv)continue;
+  const nc=a.cnt+s*mv,np=nc*STEP;
   if(np<a.min||np>a.max){toast(a.name+' 軸已到行程極限');break}
   const old=a.cnt;a.cnt=nc;
   if(check()){a.cnt=old;break}
-  w.dial+=s;w.count+=s;
+  w.dial+=s*mv;w.count+=s*mv;
  }
  sync();ui();if(wk===cur)drawDial();
 }
@@ -399,6 +400,7 @@ const NS='http://www.w3.org/2000/svg';
 const dialSvg=$('#dial');
 function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
 let ring,wheelG;
+const drumC=$('#drum'),DW=400,DH=132,DS=12.5;let drumG=null; // 圓筒刻度環
 function buildDial(){
  dialSvg.innerHTML='';
  const w=W[cur],a=AX[w.ax],dv=a.divs;
@@ -421,17 +423,61 @@ function buildDial(){
  drawDial();
 }
 function drawDial(){
- const w=W[cur],dv=AX[w.ax].divs;
- ring.setAttribute('transform',`rotate(${(w.dial-w.zero)/dv*360})`);
- wheelG.setAttribute('transform',`rotate(${w.dial/dv*360})`);
+ const w=W[cur],dv=AX[w.ax].divs,more=drag?drag.acc/360*dv:0; // 拖曳時跟著手指連續轉，可以停在兩條刻度中間
+ ring.setAttribute('transform',`rotate(${(w.dial+more-w.zero)/dv*360})`);
+ wheelG.setAttribute('transform',`rotate(${(w.dial+more)/dv*360})`);
+ if(!drumG)sizeDrum();
+ drawDrum(drumG,DW,DH,{pos:w.dial+more-w.zero,div:dv,per:STEP,big:25,sense:1,sp:DS});
 }
+/*刻度環開始*/
+function drawDrum(g, W, H, { pos, div, per, big, sense, sp }) {
+  const cx = W / 2, R = cx - 2, tall = H >= 76, bow = H * 0.07, seam = Math.round(H * (tall ? 0.36 : 0.3));
+  const label = (v) => String(+v.toFixed(2));
+  g.clearRect(0, 0, W, H);
+  g.save();
+  g.beginPath(); g.ellipse(cx, bow, R, bow, 0, Math.PI, 2 * Math.PI); g.lineTo(cx + R, H - bow); g.ellipse(cx, H - bow, R, bow, 0, 0, Math.PI); g.closePath(); g.clip();
+  const metal = g.createLinearGradient(cx - R, 0, cx + R, 0);
+  for (const [at, c] of [[0, '#3c4348'], [0.1, '#7d868d'], [0.3, '#c9d0d4'], [0.48, '#f6f8f9'], [0.56, '#eef1f3'], [0.74, '#bcc4c9'], [0.91, '#737c83'], [1, '#363d42']]) metal.addColorStop(at, c);
+  g.fillStyle = metal; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(30,42,52,.34)'; g.fillRect(0, 0, W, seam);            // 固定環比較暗，和會轉的刻度環分得開
+  const shade = g.createLinearGradient(0, seam, 0, seam + H * 0.07);
+  shade.addColorStop(0, 'rgba(0,0,0,.3)'); shade.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = shade; g.fillRect(0, seam, W, H * 0.07);
+  g.fillStyle = '#1a2127'; g.fillRect(0, seam - 1, W, 1.4);
+  const base = Math.floor(pos), part = pos - base, n = Math.ceil(1.5 * R / sp);
+  g.textAlign = 'center'; g.textBaseline = 'top';
+  for (let k = -n; k <= n; k++) {
+    const t = (k - part) * sp / R;                                          // 繞著圓筒的角度
+    if (Math.abs(t) > 1.5) continue;
+    const c = Math.cos(t), x = cx - sense * R * Math.sin(t), i = (((base + k) % div) + div) % div, major = i % big === 0, mid = i % 5 === 0;
+    const len = H * (major ? (tall ? 0.27 : 0.32) : mid ? (tall ? 0.17 : 0.25) : 0.12), w = (major ? 2.4 : mid ? 1.8 : 1.3) * Math.max(0.4, c);
+    g.globalAlpha = 0.4 + 0.6 * c; g.fillStyle = '#0d1317';
+    g.fillRect(x - w / 2, seam, w, len);
+    if (!major && !(mid && tall)) continue;
+    g.save(); g.translate(x, seam + len + H * 0.025); g.scale(Math.max(c, 0.05), 1);
+    g.font = `${major ? 700 : 500} ${major ? Math.max(13, H * 0.2) : Math.max(11, H * 0.115)}px Consolas, "Noto Sans TC", sans-serif`;
+    g.fillText(label(i * per), 0, 0); g.restore();
+  }
+  g.globalAlpha = 1; g.restore();
+  // 固定環上的箭頭，尖端就是讀數的位置
+  const a = tall ? H * 0.055 : 6, top = seam * (tall ? 0.24 : 0.15), neck = seam - a * 1.9, s = tall ? a * 0.38 : 0;
+  g.beginPath();
+  if (s) { g.moveTo(cx - s, top); g.lineTo(cx + s, top); g.lineTo(cx + s, neck); }
+  g.lineTo(cx + a, neck); g.lineTo(cx, seam); g.lineTo(cx - a, neck); if (s) g.lineTo(cx - s, neck);
+  g.closePath(); g.fillStyle = '#e8590c'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1; g.stroke();
+}
+/*刻度環結束*/
+function sizeDrum(){const k=(drumC.clientWidth||DW)*Math.min(devicePixelRatio||1,3)/DW;drumC.width=Math.round(DW*k);drumC.height=Math.round(DH*k);drumG=drumC.getContext('2d');drumG.setTransform(k,0,0,k,0,0)}
+new ResizeObserver(()=>{sizeDrum();if(ring)drawDial()}).observe(drumC);
 // 拖曳畫圓
 let drag=null;
 dialSvg.addEventListener('pointerdown',e=>{dialSvg.setPointerCapture(e.pointerId);drag={a:angOf(e,dialSvg),acc:0};dialSvg.style.cursor='grabbing'});
-dialSvg.addEventListener('pointermove',e=>{if(!drag)return;const a=angOf(e,dialSvg);let d=a-drag.a;if(d>180)d-=360;if(d<-180)d+=360;drag.a=a;drag.acc+=d;const per=360/AX[W[cur].ax].divs;const n=Math.trunc(drag.acc/per);if(n){drag.acc-=n*per;turn(cur,n)}});
-const endDrag=()=>{drag=null;dialSvg.style.cursor='grab'};
-dialSvg.addEventListener('pointerup',endDrag);dialSvg.addEventListener('pointercancel',endDrag);
-dialSvg.addEventListener('wheel',e=>{e.preventDefault();turn(cur,(e.deltaY>0?1:-1)*(e.shiftKey?10:1))},{passive:false});
+dialSvg.addEventListener('pointermove',e=>{if(!drag)return;const a=angOf(e,dialSvg);let d=a-drag.a;if(d>180)d-=360;if(d<-180)d+=360;drag.a=a;roll(d)});
+function roll(d){drag.acc+=d;const per=180/AX[W[cur].ax].divs,n=Math.trunc(drag.acc/per+Math.sign(drag.acc)*1e-6);if(n){drag.acc-=n*per;turn(cur,n/2)}else drawDial()} // d＝手輪轉了幾度
+drumC.addEventListener('pointerdown',e=>{drumC.setPointerCapture(e.pointerId);drag={x:e.clientX,acc:0}});
+drumC.addEventListener('pointermove',e=>{if(!drag)return;const d=(e.clientX-drag.x)*DW/drumC.clientWidth/DS*360/AX[W[cur].ax].divs;drag.x=e.clientX;roll(d)});
+const endDrag=()=>{drag=null;drawDial();dialSvg.style.cursor='grab'};
+for(const o of[dialSvg,drumC]){o.addEventListener('pointerup',endDrag);o.addEventListener('pointercancel',endDrag)}
+for(const o of[dialSvg,drumC])o.addEventListener('wheel',e=>{e.preventDefault();turn(cur,((e.deltaY||e.deltaX)<0?1:-1)*(e.shiftKey?10:e.ctrlKey?1:.5))},{passive:false});
 function angOf(e,svg){const r=svg.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI}
 // 按鈕（按住連續）
 $$('[data-n]').forEach(b=>{let t,iv;const n=+b.dataset.n;
@@ -441,7 +487,7 @@ $$('[data-n]').forEach(b=>{let t,iv;const n=+b.dataset.n;
  b.addEventListener('pointerup',stop);b.addEventListener('pointerleave',stop);b.addEventListener('pointercancel',stop);
 });
 $('#btnDialZero').onclick=()=>{W[cur].zero=W[cur].dial;drawDial();ui()};
-$('#btnCntZero').onclick=()=>{W[cur].count=0;ui()};
+$('#btnCntZero').onclick=()=>{W[cur].count=0;W[cur].rel=AX[W[cur].ax].cnt;ui()};
 function selectWheel(k){cur=k;$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.w===k));buildDial();ui()}
 $$('#tabs button').forEach(b=>b.onclick=()=>selectWheel(b.dataset.w));
 
@@ -512,9 +558,9 @@ function ui(){
  $('#dro').innerHTML=`<b>X</b>${sgn(pos('x'))}<br><b>Y</b>${sgn(pos('y'))}<br><b>Z</b>${sgn(pos('z')-Z_HOME)}<br><b>套筒</b>${quill.toFixed(2)}<br><b>rpm</b>${SP.run?rpm():0}`;
  const w=W[cur],a=AX[w.ax],dv=a.divs;
  const dr=((w.dial-w.zero)%dv+dv)%dv;
- $('#wread').innerHTML=`刻度讀數<span>${(dr*STEP).toFixed(2)} mm（第 ${dr} 格）</span><br>轉了<span>${sgn(w.count,0)} 格 = ${sgn(w.count*STEP)} mm</span><br>${a.name} 軸位置<span>${sgn(pos(w.ax))} mm</span>`;
+ $('#wread').innerHTML=`刻度讀數<span>${(dr*STEP).toFixed(2)} mm（第 ${dr} 格）</span><br>轉了<span>${sgn(w.count,w.count%1?1:0)} 格 = ${sgn(w.count*STEP)} mm</span><br>${a.name} 軸相對位置<span>${sgn((a.cnt-w.rel)*STEP)} mm</span><br>${a.name} 軸絕對位置<span>${sgn(pos(w.ax)-(w.ax==='z'?Z_HOME:0))} mm</span>`;
  const lockTxt=axisLocked(w.ax)?'　⚠ 此軸已鎖緊':'';
- const sl=backlash&&a.slack>0?`　背隙還有 ${a.slack} 格空轉`:'';
+ const gl=!backlash?0:a.dir>0?BL-a.gap:a.gap,sl=gl>0?`　背隙還有 ${gl} 格空轉`:'';
  $('#whint').textContent=({x:'X：工作台往右為正，往左為負。',y:'Y：工作台往機柱方向（遠離自己）為正，往自己方向為負。',z:'Z：床台往上為正，往下為負；一圈 2.5 mm。'})[w.ax]+'順時針轉為正。'+lockTxt+sl;
  const g=GEAR[SP.gear];
  $('#rpm').textContent=rpm();$('#rng').textContent=`${SP.gear==='H'?'高速檔':'低速檔'} ${g[0]}–${g[1]}`;
@@ -540,7 +586,7 @@ function setView(k){curView=k;const v=VIEWS[k]||VIEWS.front;camera.position.set(
   workCenter(_wp);const tipY=tip0()-quill*MM,gap=tipY-_wp.y;const ty=gap>0&&gap<0.08?(tipY+_wp.y)/2:tipY-0.015;
   controls.target.set(0,ty,0);camera.position.set(SIDE[0]*0.3,ty,SIDE[1]*0.3)}controls.update();$$('[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===k))}
 $$('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
-$('#btnBl').onclick=()=>{backlash=!backlash;for(const a of Object.values(AX))a.slack=0;ui()};
+$('#btnBl').onclick=()=>{backlash=!backlash;for(const a of Object.values(AX))a.gap=backlash&&a.dir>0?BL:0;ui()};
 $('#btnHelp').onclick=()=>$('#help').style.display='flex';
 $('#btnHelpClose').onclick=()=>$('#help').style.display='none';
 $('#help').onclick=e=>{if(e.target.id==='help')$('#help').style.display='none'};
@@ -860,8 +906,8 @@ function afStep(dt){
  if(!AF.on)return;
  const lim=AF.ax==='z'?[18,788]:[28,1100];AF.F=Math.max(lim[0],Math.min(lim[1],AF.F));
  AF.acc+=AF.F/60*dt/STEP;const n=Math.floor(AF.acc);if(!n)return;AF.acc-=n;
- const before=AX[AF.ax].cnt;turn(AF.ax,n*AF.dir);
- if(AX[AF.ax].cnt===before&&AX[AF.ax].slack===0){AF.on=false;ui()}
+ const before=W[AF.ax].dial;turn(AF.ax,n*AF.dir);
+ if(W[AF.ax].dial===before){AF.on=false;ui()}
 }
 
 // 切削條件計算器
@@ -902,7 +948,7 @@ $('#wsOk').onclick=()=>{
 /* ---------- 鍵盤 ---------- */
 addEventListener('keydown',e=>{
  if(e.target.tagName==='INPUT')return;
- const n=e.shiftKey?10:1;let used=true;
+ const n=e.shiftKey?10:e.ctrlKey?.5:1;let used=true;
  switch(e.key){
   case 'ArrowRight':turn(xWheel(),n);break;
   case 'ArrowLeft':turn(xWheel(),-n);break;
