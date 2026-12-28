@@ -5586,7 +5586,7 @@ THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
       return `<button class="unit" type="button" data-unit="${u.key}"><span>${u.solo ? '' : u.unit + ' '}${u.name}</span><span class="num">${seen ? `答對率 ${Math.round(r / (r + w) * 100)}%　` : ''}${seen}／${u.ids.length} 題</span><span class="bar"><i style="width:${seen / u.ids.length * 100}%"></i></span></button>`;
     };
     const sec = (title, us) => `<h2>${title}</h2><div class="units">${us.map(line).join('')}</div>`;
-    show(`<div class="rec"><p class="dim small">${saveOk ? '作答紀錄存在這台裝置的瀏覽器裡，換手機或清除瀏覽資料就會不見。' : '這個瀏覽器不能儲存紀錄，關掉網頁後進度會消失。'}</p><button type="button" id="clear">清除所有紀錄</button></div>${going ? `<div class="card row" style="justify-content:space-between;margin-bottom:14px"><span>「${c.title}」還沒做完（已答 ${c.ans.filter(Boolean).length}／${c.ids.length} 題）</span><button class="primary" type="button" id="resume">繼續作答</button></div>` : ''}
+    show(`<p class="small" style="margin:0 0 8px"><a href="https://chang8design-tech.github.io/">← 機械學習首頁</a>　<span class="made dim">孝順老師製作 2026/12/27</span></p><div class="rec"><p class="dim small">${saveOk ? '作答紀錄存在這台裝置的瀏覽器裡，換手機或清除瀏覽資料就會不見。' : '這個瀏覽器不能儲存紀錄，關掉網頁後進度會消失。'}</p><button type="button" id="clear">清除所有紀錄</button></div>${going ? `<div class="card row" style="justify-content:space-between;margin-bottom:14px"><span>「${c.title}」還沒做完（已答 ${c.ans.filter(Boolean).length}／${c.ids.length} 題）</span><button class="primary" type="button" id="resume">繼續作答</button></div>` : ''}
       <div class="modes">
         <button class="primary" type="button" data-go="exam"><b>模擬考</b>80 題，100 分鐘，60 分及格</button>
         <button type="button" data-go="daily"><b>平時練習</b>隨機 20 題</button>
