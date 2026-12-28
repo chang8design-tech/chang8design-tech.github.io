@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>互動式百分錶（量表）模擬器</title>
+  <style>
+    :root {
+      --bg-page: #f4f7fb;
+      --bg-card: #ffffff;
+      --border: #d7e0ec;
+      --text-main: #1e293b;
+      --text-muted: #526277;
+      --primary: #0f4c81;
+      --primary-hover: #0b3a63;
+      --accent: #e11d48;
+      --ok: #059669;
+      --ok-bg: #ecfdf5;
+      --warn: #dc2626;
+      --warn-bg: #fef2f2;
+      --shadow: 0 10px 28px rgba(15, 35, 65, 0.08);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      color: var(--text-main);
+      background-color: var(--bg-page);
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.14) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+      background-size: 24px 24px;
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .app-container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* 頂部標題與模式切換列 */
+    .header {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 14px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .title-group h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: 0.02em;
+    }
+
+    .title-group p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      user-select: none;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #eef2f7;
+      border-color: #b6c4d6;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+    }
+
+    .btn-ok {
+      background: var(--ok-bg);
+      border-color: #6ee7b7;
+      color: #065f46;
+    }
+
+    .btn-warn {
+      background: var(--warn-bg);
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+
+    /* 主雙欄排版 */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.32fr) minmax(320px, 0.9fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 940px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* 左側 SVG 畫布區 */
+    .canvas-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 12px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .svg-stage {
+      width: 100%;
+      max-width: 620px;
+      aspect-ratio: 600 / 620;
+      position: relative;
+    }
+
+    svg#dialSvg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* 警告提示 Toast */
+    .toast {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(220, 38, 38, 0.96);
+      color: #ffffff;
+      font-size: 0.86rem;
+      font-weight: 700;
+      padding: 8px 16px;
+      border-radius: 999px;
+      box-shadow: 0 8px 20px rgba(220, 38, 38, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 20;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 右側控制與計算面板 */
+    .panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 14px 16px;
+    }
+
+    .card-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* 數位讀數顯示 */
+    .readout-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .readout-box {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .readout-box.secondary {
+      background: #1e293b;
+    }
+
+    .readout-label {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      margin-bottom: 2px;
+    }
+
+    .readout-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: #38bdf8;
+      letter-spacing: 0.03em;
+    }
+
+    .readout-box.secondary .readout-value {
+      color: #34d399;
+    }
+
+    .readout-unit {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      margin-left: 2px;
+    }
+
+    /* 滑桿與步進控制 */
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      height: 6px;
+    }
+
+    .step-buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .quick-rot {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    /* 開關 Switch */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      margin-top: 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider-round {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #cbd5e1;
+      transition: 0.2s;
+      border-radius: 999px;
+    }
+
+    .slider-round:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.2s;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    .switch input:checked + .slider-round {
+      background-color: var(--ok);
+    }
+
+    .switch input:checked + .slider-round:before {
+      transform: translateX(20px);
+    }
+
+    /* 數值輸入跳轉 */
+    .jump-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .jump-input {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-main);
+      background: #ffffff;
+    }
+
+    .jump-input:disabled {
+      background: #f1f5f9;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    .hint-text {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    /* 齒輪傳動計算表 */
+    .calc-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .calc-item {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .calc-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .calc-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .calc-val.pink { color: #be185d; }
+    .calc-val.amber { color: #b45309; }
+    .calc-val.blue { color: #0369a1; }
+
+    /* 直接互動操作指南 */
+    .guide-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: #334155;
+    }
+
+    .guide-list li {
+      padding-left: 14px;
+      position: relative;
+    }
+
+    .guide-list li::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      color: var(--primary);
+      font-weight: 900;
+    }
+
+    /* SVG 互動樣式 */
+    .cursor-grab { cursor: grab; }
+    .cursor-grab:active { cursor: grabbing; }
+    .cursor-pointer { cursor: pointer; }
+    .cursor-ns { cursor: ns-resize; }
+
+    .callout-label {
+      font-size: 12.5px;
+      font-weight: 800;
+      fill: #0f172a;
+    }
+
+    .callout-sub {
+      font-size: 10.5px;
+      font-weight: 600;
+      fill: #475569;
+    }
+
+    .callout-line {
+      stroke: #e11d48;
+      stroke-width: 1.8;
+      fill: none;
+      stroke-linecap: round;
+    }
+
+    .callout-dot {
+      fill: #e11d48;
+    }
+
+    @keyframes shakeBezel {
+      0%, 100% { transform: rotate(0deg); }
+      20% { transform: rotate(-2.5deg); }
+      40% { transform: rotate(2.5deg); }
+      60% { transform: rotate(-1.5deg); }
+      80% { transform: rotate(1.5deg); }
+    }
+
+    .bezel-shake {
+      animation: shakeBezel 0.35s ease;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- 頂部標題與模式切換 -->
+    <header class="header">
+      <div class="title-group">
+        <a href="https://chang8design-tech.github.io/" style="color:var(--primary);font-size:14px">← 機械學習首頁</a>
+        <h1>互動式百分錶（量表）模擬器</h1>
+        <p>精度 0.01 mm ｜ 行程 0–10 mm ｜ 齒條齒距 P = 0.5 mm（20T / 120T / 12T）</p>
+      </div>
+      <div class="mode-bar">
+        <button id="btnModeExterior" class="btn btn-primary" type="button">外觀錶面</button>
+        <button id="btnModeInternal" class="btn" type="button">內部透視（正面傳動）</button>
+        <button id="btnToggleLabels" class="btn btn-ok" type="button">隱藏部位標註</button>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <!-- 左側互動式 SVG 畫布 -->
+      <section class="canvas-card">
+        <div id="toast" class="toast" role="alert">請先點擊右上角旋鈕鬆開錶蓋鎖緊裝置！</div>
+        <div class="svg-stage">
+          <svg id="dialSvg" viewBox="0 0 600 620" xmlns="http://www.w3.org/2000/svg" aria-label="互動式百分錶模擬圖">
+            <defs>
+              <!-- 金屬漸層 -->
+              <linearGradient id="metalH" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#475569" />
+                <stop offset="22%" stop-color="#cbd5e1" />
+                <stop offset="48%" stop-color="#f8fafc" />
+                <stop offset="76%" stop-color="#94a3b8" />
+                <stop offset="100%" stop-color="#334155" />
+              </linearGradient>
+              <linearGradient id="metalDarkH" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#1e293b" />
+                <stop offset="26%" stop-color="#64748b" />
+                <stop offset="50%" stop-color="#cbd5e1" />
+                <stop offset="78%" stop-color="#475569" />
+                <stop offset="100%" stop-color="#0f172a" />
+              </linearGradient>
+              <linearGradient id="bezelRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#334155" />
+                <stop offset="50%" stop-color="#1e293b" />
+                <stop offset="100%" stop-color="#0f172a" />
+              </linearGradient>
+              <linearGradient id="brassPlateGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fde68a" />
+                <stop offset="45%" stop-color="#d4a017" />
+                <stop offset="100%" stop-color="#92660a" />
+              </linearGradient>
+              <linearGradient id="dialFaceGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#ffffff" />
+                <stop offset="100%" stop-color="#f1f5f9" />
+              </linearGradient>
+              <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+                <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.18" />
+              </filter>
+              <filter id="knobGlowGreen" x="-60%" y="-60%" width="220%" height="220%">
+                <feGaussianBlur stdDeviation="5" result="blur" />
+                <feFlood flood-color="#10b981" flood-opacity="0.9" result="color" />
+                <feComposite in="color" in2="blur" operator="in" result="glow" />
+                <feMerge>
+                  <feMergeNode in="glow" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+              <filter id="knobGlowRed" x="-60%" y="-60%" width="220%" height="220%">
+                <feGaussianBlur stdDeviation="4" result="blur" />
+                <feFlood flood-color="#ef4444" flood-opacity="0.7" result="color" />
+                <feComposite in="color" in2="blur" operator="in" result="glow" />
+                <feMerge>
+                  <feMergeNode in="glow" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+
+              <!-- 嚴格裁切：測桿與齒條上端絕不穿出固定防塵帽頂部 (y >= 46) -->
+              <clipPath id="spindleTopClip">
+                <rect x="260" y="46" width="80" height="560" />
+              </clipPath>
+              <!-- 內部機芯視窗裁切 -->
+              <clipPath id="internalDialClip">
+                <circle cx="300" cy="290" r="136" />
+              </clipPath>
+            </defs>
+
+            <!-- 整個量表旋轉群組（繞主錶中心 300, 290 旋轉） -->
+            <g id="indicatorRoot" transform="rotate(0 300 290)">
+
+              <!-- 耳座（內部透視模式顯示於下方後方） -->
+              <g id="rearLugGroup" opacity="0.25">
+                <path d="M 278 446 C 278 468, 282 478, 300 478 C 318 478, 322 468, 322 446" fill="#94a3b8" stroke="#475569" stroke-width="2" />
+                <circle cx="300" cy="462" r="9" fill="#f4f7fb" stroke="#475569" stroke-width="2" />
+              </g>
+
+              <!-- ========== 測桿 / 齒條 / 滾花錐形測頭（位於軸套與外殼後方！） ========== -->
+              <g clip-path="url(#spindleTopClip)">
+                <g id="movingSpindleGroup" class="cursor-ns" transform="translate(0, 0)">
+                  <!-- 上端延伸軸（在防塵帽內部與套筒內部，絕不穿出防塵帽） -->
+                  <rect x="291" y="66" width="18" height="210" fill="url(#metalH)" stroke="#475569" stroke-width="1" />
+                  <!-- 下端測桿（位於軸套後方滑動） -->
+                  <rect x="291.5" y="425" width="17" height="106" fill="url(#metalH)" stroke="#334155" stroke-width="1.2" />
+                  <!-- 滾花錐形測頭（上端平頂滾花金屬環 + 下端圓錐弧形尖端，非圓球） -->
+                  <g id="contactPoint" transform="translate(0, 526)">
+                    <!-- 滾花環 -->
+                    <rect x="287" y="0" width="26" height="13" rx="2" fill="url(#metalH)" stroke="#334155" stroke-width="1.2" />
+                    <g id="contactKnurlLines" stroke="#334155" stroke-width="1" opacity="0.72"></g>
+                    <!-- 錐形接觸頭 -->
+                    <path d="M 288 13 L 312 13 L 306.5 31 Q 300 38 293.5 31 Z" fill="url(#metalH)" stroke="#334155" stroke-width="1.2" />
+                  </g>
+                  <!-- 放大拖曳感應區（方便滑鼠與觸控上下拖曳測頭） -->
+                  <rect x="266" y="490" width="68" height="86" fill="transparent" />
+                </g>
+              </g>
+
+              <!-- ========== 固定頂部防塵帽與固定頸部套筒（在測桿前方） ========== -->
+              <g id="topDustCapGroup">
+                <!-- 下方頸部底座 -->
+                <rect x="282" y="106" width="36" height="24" rx="2" fill="url(#metalH)" stroke="#334155" stroke-width="1.3" />
+                <!-- 防塵帽本體（固定不拆卸） -->
+                <rect x="284" y="56" width="32" height="50" rx="5" fill="url(#metalDarkH)" stroke="#0f172a" stroke-width="1.4" />
+                <!-- 頂部封蓋弧緣 -->
+                <rect x="288" y="45" width="24" height="12" rx="4" fill="url(#metalDarkH)" stroke="#0f172a" stroke-width="1.3" />
+                <g id="dustCapKnurlLines" stroke="#cbd5e1" stroke-width="0.9" opacity="0.32"></g>
+              </g>
+
+              <!-- ========== 固定下方軸套 / 心軸套筒（嚴格在測桿前方！） ========== -->
+              <g id="stemSleeveGroup">
+                <rect x="281" y="424" width="38" height="62" rx="2" fill="url(#metalH)" stroke="#334155" stroke-width="1.4" />
+                <path d="M 281 486 L 319 486 L 313 498 L 287 498 Z" fill="url(#metalH)" stroke="#334155" stroke-width="1.3" />
+              </g>
+
+              <!-- ========== 主錶殼外框 ========== -->
+              <g filter="url(#softShadow)">
+                <circle cx="300" cy="290" r="154" fill="url(#bezelRingGrad)" stroke="#0f172a" stroke-width="2" />
+              </g>
+
+              <!-- ========== 可旋轉滾花錶圈群組（鎖緊時不可拖曳） ========== -->
+              <g id="bezelRotateGroup" class="cursor-grab" transform="rotate(0 300 290)">
+                <!-- 外圈滾花齒 -->
+                <g id="bezelKnurlGroup"></g>
+                <!-- 錶圈內環 -->
+                <circle cx="300" cy="290" r="142" fill="#334155" stroke="#0f172a" stroke-width="1.5" />
+                <!-- 刻度盤白底（外觀模式不透明；內部透視模式半透明） -->
+                <circle id="dialFaceBg" cx="300" cy="290" r="136" fill="url(#dialFaceGrad)" stroke="#cbd5e1" stroke-width="1.5" />
+                <!-- 主刻度與數字（0–100 順時鐘） -->
+                <g id="mainTicksGroup"></g>
+                <!-- 錶圈歸零紅三角標記（12點鐘） -->
+                <polygon points="300,156 293,144 307,144" fill="#e11d48" />
+              </g>
+
+              <!-- ========== 內部透視層（2D 正面齒輪傳動結構） ========== -->
+              <g id="internalLayer" style="display: none;" clip-path="url(#internalDialClip)">
+                <!-- 黃銅機芯夾板 -->
+                <circle cx="300" cy="290" r="118" fill="url(#brassPlateGrad)" opacity="0.88" stroke="#78350f" stroke-width="2" />
+                <!-- 夾板內部鏤空裝飾孔與螺絲 -->
+                <circle cx="222" cy="236" r="6" fill="#cbd5e1" stroke="#475569" stroke-width="1.2" />
+                <line x1="218" y1="236" x2="226" y2="236" stroke="#334155" stroke-width="1.2" />
+                <circle cx="378" cy="236" r="6" fill="#cbd5e1" stroke="#475569" stroke-width="1.2" />
+                <line x1="374" y1="236" x2="382" y2="236" stroke="#334155" stroke-width="1.2" />
+                <circle cx="222" cy="346" r="6" fill="#cbd5e1" stroke="#475569" stroke-width="1.2" />
+                <line x1="218" y1="346" x2="226" y2="346" stroke="#334155" stroke-width="1.2" />
+                <circle cx="378" cy="346" r="6" fill="#cbd5e1" stroke="#475569" stroke-width="1.2" />
+                <line x1="374" y1="346" x2="382" y2="346" stroke="#334155" stroke-width="1.2" />
+
+                <!-- 回復拉簧（隨位移即時伸縮） -->
+                <g id="returnSpringGroup">
+                  <path id="returnSpringPath" d="" fill="none" stroke="#e2e8f0" stroke-width="2.4" stroke-linejoin="round" />
+                  <circle cx="268" cy="378" r="4.5" fill="#475569" stroke="#f8fafc" stroke-width="1" />
+                </g>
+
+                <!-- 中央齒條測桿（隨測桿上下移動） -->
+                <g id="internalRackGroup" transform="translate(0, 0)">
+                  <rect x="291" y="150" width="18" height="295" fill="url(#metalH)" stroke="#334155" stroke-width="1.2" />
+                  <!-- 齒條齒痕（位於右側與第1小齒輪嚙合） -->
+                  <g id="rackTeethGroup" fill="#475569" stroke="#1e293b" stroke-width="0.6"></g>
+                  <!-- 拉簧掛鉤柱 -->
+                  <circle id="rackHookPin" cx="291" cy="296" r="4.5" fill="#334155" stroke="#f8fafc" stroke-width="1.2" />
+                </g>
+
+                <!-- 大齒輪（120T，黃銅，與 20T 同軸，中心 342, 290） -->
+                <g id="largeGear120Group" transform="rotate(0 342 290)">
+                  <g id="largeGear120Shape"></g>
+                </g>
+
+                <!-- 第1小齒輪（20T，粉紅強調色，與 120T 同軸，中心 342, 290） -->
+                <g id="firstPinion20Group" transform="rotate(0 342 290)">
+                  <g id="firstPinion20Shape"></g>
+                </g>
+
+                <!-- 螺線彈簧 / 游絲（位於中心 300, 290 附近） -->
+                <g id="hairspringGroup" transform="rotate(0 300 290)">
+                  <path id="hairspringPath" d="" fill="none" stroke="#334155" stroke-width="1.4" stroke-linecap="round" />
+                </g>
+
+                <!-- 中心小齒輪（12T，鋼灰，與大指針同軸，中心 300, 290） -->
+                <g id="centerPinion12Group" transform="rotate(0 300 290)">
+                  <g id="centerPinion12Shape"></g>
+                </g>
+
+                <!-- 半透明前景提示框 -->
+                <circle cx="300" cy="290" r="136" fill="#ffffff" opacity="0.1" pointer-events="none" />
+              </g>
+
+              <!-- ========== 外觀固定錶面元件（規格文字 & 逆時鐘小錶） ========== -->
+              <g id="dialFaceStatic">
+                <!-- 規格文字：位於指針尾端下方與 50 刻度之間，絕不重疊 -->
+                <text x="300" y="332" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">0.01mm</text>
+                <text x="300" y="348" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569">0-10mm</text>
+
+                <!-- 轉數計數器（小錶）：精準位於 (242, 288)，半徑 28.5，逆時鐘 0–9 -->
+                <g id="subDialGroup" transform="translate(242, 288)">
+                  <circle cx="0" cy="0" r="28.5" fill="#f8fafc" stroke="#475569" stroke-width="1.5" />
+                  <g id="subDialTicksGroup"></g>
+                  <!-- 小指針（隨位移增加逆時鐘旋轉） -->
+                  <g id="subPointerGroup" transform="rotate(0)">
+                    <polygon points="0,-22 -2.6,5 2.6,5" fill="#e11d48" />
+                    <circle cx="0" cy="0" r="3.4" fill="#1e293b" />
+                  </g>
+                </g>
+              </g>
+
+              <!-- ========== 主指針（隨位移順時鐘旋轉 360°/mm） ========== -->
+              <g id="mainPointerGroup" transform="rotate(0 300 290)" pointer-events="none">
+                <polygon points="300,162 296.5,296 303.5,296" fill="#0f172a" />
+                <polygon points="296.5,296 294.5,316 305.5,316 303.5,296" fill="#0f172a" />
+                <circle cx="300" cy="290" r="9.5" fill="#334155" stroke="#0f172a" stroke-width="1.2" />
+                <circle cx="300" cy="290" r="4" fill="#cbd5e1" />
+              </g>
+
+              <!-- ========== 右上角錶蓋鎖緊旋鈕（緊貼錶圈，絕不飛出分離） ========== -->
+              <g id="lockKnobGroup" class="cursor-pointer" transform="translate(300, 290) rotate(45) translate(0, -154)">
+                <!-- 旋鈕頸部（緊貼外圈） -->
+                <rect x="-8" y="-10" width="16" height="12" fill="url(#metalH)" stroke="#1e293b" stroke-width="1.2" />
+                <!-- 旋鈕滾花頭 -->
+                <g id="lockKnobHead">
+                  <rect x="-15" y="-27" width="30" height="18" rx="4" fill="url(#metalDarkH)" stroke="#0f172a" stroke-width="1.4" />
+                  <line x1="-10" y1="-26" x2="-10" y2="-10" stroke="#e2e8f0" stroke-width="1.1" opacity="0.5" />
+                  <line x1="-4" y1="-26" x2="-4" y2="-10" stroke="#e2e8f0" stroke-width="1.1" opacity="0.5" />
+                  <line x1="4" y1="-26" x2="4" y2="-10" stroke="#e2e8f0" stroke-width="1.1" opacity="0.5" />
+                  <line x1="10" y1="-26" x2="10" y2="-10" stroke="#e2e8f0" stroke-width="1.1" opacity="0.5" />
+                  <!-- 狀態燈點 -->
+                  <circle id="knobStatusDot" cx="0" cy="-18" r="3.6" fill="#ef4444" stroke="#ffffff" stroke-width="1" />
+                </g>
+              </g>
+
+            </g> <!-- /indicatorRoot -->
+
+            <!-- ========== 繁體中文部位標註層（不隨量表旋轉以保持易讀） ========== -->
+            <!-- 外觀模式標註 -->
+            <g id="calloutsExterior">
+              <!-- 防塵帽（固定） -->
+              <line x1="115" y1="80" x2="282" y2="80" class="callout-line" />
+              <circle cx="282" cy="80" r="3.5" class="callout-dot" />
+              <text x="108" y="84" text-anchor="end" class="callout-label">防塵帽（固定）</text>
+
+              <!-- 錶蓋鎖緊旋鈕 -->
+              <line x1="422" y1="168" x2="478" y2="168" class="callout-line" />
+              <circle cx="422" cy="168" r="3.5" class="callout-dot" />
+              <text x="484" y="166" class="callout-label">錶蓋鎖緊旋鈕</text>
+              <text id="calloutKnobState" x="484" y="182" class="callout-sub" fill="#dc2626">已鎖緊（點擊鬆開）</text>
+
+              <!-- 滾花錶圈／刻度盤 -->
+              <line x1="454" y1="290" x2="482" y2="290" class="callout-line" />
+              <circle cx="454" cy="290" r="3.5" class="callout-dot" />
+              <text x="488" y="294" class="callout-label">滾花錶圈／刻度盤</text>
+
+              <!-- 轉數計數器（逆時鐘 0–9），紅色引線與圓點直接指向 (213, 288) -->
+              <line x1="118" y1="288" x2="213" y2="288" class="callout-line" />
+              <circle cx="213" cy="288" r="3.8" class="callout-dot" />
+              <text x="112" y="286" text-anchor="end" class="callout-label">轉數計數器</text>
+              <text x="112" y="302" text-anchor="end" class="callout-sub">（逆時鐘 0–9）</text>
+
+              <!-- 軸套（心軸套筒） -->
+              <line x1="150" y1="458" x2="280" y2="458" class="callout-line" />
+              <circle cx="280" cy="458" r="3.5" class="callout-dot" />
+              <text x="144" y="462" text-anchor="end" class="callout-label">軸套（心軸套筒）</text>
+
+              <!-- 測桿（心軸） -->
+              <line x1="150" y1="510" x2="291" y2="510" class="callout-line" />
+              <circle cx="291" cy="510" r="3.5" class="callout-dot" />
+              <text x="144" y="514" text-anchor="end" class="callout-label">測桿（心軸）</text>
+
+              <!-- 測頭（可上下拖曳） -->
+              <line x1="312" y1="546" x2="438" y2="546" class="callout-line" />
+              <circle cx="312" cy="546" r="3.5" class="callout-dot" />
+              <text x="444" y="550" class="callout-label">測頭（可上下拖曳）</text>
+            </g>
+
+            <!-- 內部透視模式標註 -->
+            <g id="calloutsInternal" style="display: none;">
+              <!-- 齒條（P=0.5mm） -->
+              <line x1="142" y1="210" x2="292" y2="210" class="callout-line" />
+              <circle cx="292" cy="210" r="3.5" class="callout-dot" />
+              <text x="136" y="214" text-anchor="end" class="callout-label">齒條（P=0.5mm）</text>
+
+              <!-- 螺線彈簧 -->
+              <line x1="142" y1="262" x2="282" y2="262" class="callout-line" />
+              <circle cx="282" cy="262" r="3.5" class="callout-dot" />
+              <text x="136" y="266" text-anchor="end" class="callout-label">螺線彈簧</text>
+
+              <!-- 中心小齒輪（12T） -->
+              <line x1="142" y1="322" x2="294" y2="322" class="callout-line" />
+              <circle cx="294" cy="322" r="3.5" class="callout-dot" />
+              <text x="136" y="326" text-anchor="end" class="callout-label">中心小齒輪（12T）</text>
+
+              <!-- 第1小齒輪（20T） -->
+              <line x1="354" y1="270" x2="472" y2="270" class="callout-line" />
+              <circle cx="354" cy="270" r="3.5" class="callout-dot" />
+              <text x="478" y="274" class="callout-label">第1小齒輪（20T）</text>
+
+              <!-- 大齒輪（120T） -->
+              <line x1="386" y1="326" x2="472" y2="326" class="callout-line" />
+              <circle cx="386" cy="326" r="3.5" class="callout-dot" />
+              <text x="478" y="330" class="callout-label">大齒輪（120T）</text>
+
+              <!-- 耳座 -->
+              <line x1="320" y1="466" x2="438" y2="466" class="callout-line" />
+              <circle cx="320" cy="466" r="3.5" class="callout-dot" />
+              <text x="444" y="470" class="callout-label">耳座</text>
+            </g>
+          </svg>
+        </div>
+      </section>
+
+      <!-- 右側控制與計算面板 -->
+      <aside class="panel">
+        <!-- 數位讀數 -->
+        <div class="card">
+          <div class="card-title">即時讀數顯示</div>
+          <div class="readout-grid">
+            <div class="readout-box">
+              <div class="readout-label">真實位移 x</div>
+              <div><span id="readoutDisp" class="readout-value">0.00</span><span class="readout-unit">mm</span></div>
+            </div>
+            <div class="readout-box secondary">
+              <div class="readout-label">對準錶圈刻度</div>
+              <div><span id="readoutBezel" class="readout-value">0.00</span><span class="readout-unit">mm</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 測桿位移與不回彈控制 -->
+        <div class="card">
+          <div class="card-title">
+            <span>測桿位移控制 (0–10 mm)</span>
+            <button id="btnKnobPanel" class="btn btn-sm btn-warn" type="button">錶蓋：已鎖緊</button>
+          </div>
+          <div class="control-row">
+            <span>推入行程</span>
+            <span id="sliderDispText">0.00 mm</span>
+          </div>
+          <input id="dispSlider" type="range" min="0" max="10" step="0.01" value="0" />
+          <div class="step-buttons">
+            <button class="btn btn-sm" type="button" data-step="-0.10">-0.10</button>
+            <button class="btn btn-sm" type="button" data-step="-0.01">-0.01</button>
+            <button class="btn btn-sm" type="button" data-step="0.01">+0.01</button>
+            <button class="btn btn-sm" type="button" data-step="0.10">+0.10</button>
+          </div>
+
+          <!-- 測桿不回彈開關（預設 OFF / 會回彈） -->
+          <div class="toggle-row">
+            <span>測桿不回彈（保持讀數）</span>
+            <label class="switch" aria-label="測桿不回彈">
+              <input id="chkNoReturn" type="checkbox" />
+              <span class="slider-round"></span>
+            </label>
+          </div>
+
+          <!-- 數值輸入並跳轉（僅開啟不回彈時啟用） -->
+          <div class="jump-row">
+            <input id="jumpInput" class="jump-input" type="number" min="0" max="10" step="0.01" placeholder="輸入 0.00–10.00" disabled />
+            <button id="btnJump" class="btn btn-primary" type="button" disabled>前往數值</button>
+          </div>
+          <div id="jumpHint" class="hint-text">目前為預設「會回彈」模式：放開測頭或滑桿會自動彈回 0.00 mm。開啟上方開關即可輸入數值跳轉。</div>
+        </div>
+
+        <!-- 整個量表方向旋轉 -->
+        <div class="card">
+          <div class="card-title">
+            <span>整個量表方向旋轉</span>
+            <span id="rotAngleText" style="font-family: monospace; color: var(--primary);">0°</span>
+          </div>
+          <input id="rotSlider" type="range" min="-180" max="180" step="1" value="0" />
+          <div class="quick-rot">
+            <button class="btn btn-sm" type="button" data-rot="-90">-90°</button>
+            <button class="btn btn-sm" type="button" data-rot="0">0° 歸正</button>
+            <button class="btn btn-sm" type="button" data-rot="90">+90°</button>
+          </div>
+        </div>
+
+        <!-- 即時齒輪傳動計算卡片 -->
+        <div class="card">
+          <div class="card-title">即時齒輪傳動計算（P = 0.5 mm）</div>
+          <div class="calc-grid">
+            <div class="calc-item">
+              <div class="calc-label">位移 x</div>
+              <div id="calcX" class="calc-val">0.00 mm</div>
+            </div>
+            <div class="calc-item">
+              <div class="calc-label">齒條推過齒數 (x ÷ 0.5)</div>
+              <div id="calcTeeth" class="calc-val">0.00 齒</div>
+            </div>
+            <div class="calc-item">
+              <div class="calc-label">20T / 120T 逆時鐘角度</div>
+              <div id="calc20T" class="calc-val pink">0.0° (0.00 圈)</div>
+            </div>
+            <div class="calc-item">
+              <div class="calc-label">12T 放大10倍 順時鐘</div>
+              <div id="calc12T" class="calc-val blue">0.0° (0.00 圈)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 直接互動操作說明（置於右側面板，不遮擋畫布） -->
+        <div class="card">
+          <div class="card-title">直接互動操作</div>
+          <ul class="guide-list">
+            <li>點擊右上角<strong>錶蓋鎖緊旋鈕</strong>切換鎖緊／鬆開（亮綠光代表可旋轉）。</li>
+            <li>旋鈕鬆開時，直接<strong>拖曳外圈滾花錶圈</strong>即可旋轉歸零。</li>
+            <li>直接用滑鼠或手指<strong>上下拖曳底部滾花錐形測頭</strong>，即使量表旋轉也能正確感應移動。</li>
+            <li>點擊上方<strong>「內部透視（正面傳動）」</strong>可觀察齒條帶動 20T、120T、12T 齒輪與彈簧的即時連動。</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ===== 狀態 =====
+      const MAX_DISP = 10.0;        // 最大行程 10.00 mm
+      const PX_PER_MM = 5.2;        // 1 mm 對應測桿移動的 SVG 像素
+      let displacement = 0.0;       // 目前測桿位移 (mm)
+      let bezelAngle = 0.0;         // 外圈錶蓋旋轉角度 (度，順時鐘為正)
+      let indicatorRot = 0.0;       // 整個量表旋轉角度 (度)
+      let isBezelUnlocked = false;  // 錶蓋是否已鬆開
+      let isInternalMode = false;   // 是否為內部透視模式
+      let showLabels = true;        // 是否顯示中文部位標註
+      let springReturn = true;      // 預設會回彈（不回彈開關為 OFF）
+      let animFrameId = null;
+      let toastTimer = null;
+
+      // ===== DOM 元素 =====
+      const svg = document.getElementById("dialSvg");
+      const indicatorRoot = document.getElementById("indicatorRoot");
+      const bezelRotateGroup = document.getElementById("bezelRotateGroup");
+      const dialFaceBg = document.getElementById("dialFaceBg");
+      const dialFaceStatic = document.getElementById("dialFaceStatic");
+      const internalLayer = document.getElementById("internalLayer");
+      const rearLugGroup = document.getElementById("rearLugGroup");
+      const movingSpindleGroup = document.getElementById("movingSpindleGroup");
+      const internalRackGroup = document.getElementById("internalRackGroup");
+      const mainPointerGroup = document.getElementById("mainPointerGroup");
+      const subPointerGroup = document.getElementById("subPointerGroup");
+      const largeGear120Group = document.getElementById("largeGear120Group");
+      const firstPinion20Group = document.getElementById("firstPinion20Group");
+      const centerPinion12Group = document.getElementById("centerPinion12Group");
+      const hairspringGroup = document.getElementById("hairspringGroup");
+      const returnSpringPath = document.getElementById("returnSpringPath");
+
+      const lockKnobGroup = document.getElementById("lockKnobGroup");
+      const lockKnobHead = document.getElementById("lockKnobHead");
+      const knobStatusDot = document.getElementById("knobStatusDot");
+      const calloutKnobState = document.getElementById("calloutKnobState");
+      const btnKnobPanel = document.getElementById("btnKnobPanel");
+
+      const calloutsExterior = document.getElementById("calloutsExterior");
+      const calloutsInternal = document.getElementById("calloutsInternal");
+      const btnModeExterior = document.getElementById("btnModeExterior");
+      const btnModeInternal = document.getElementById("btnModeInternal");
+      const btnToggleLabels = document.getElementById("btnToggleLabels");
+
+      const readoutDisp = document.getElementById("readoutDisp");
+      const readoutBezel = document.getElementById("readoutBezel");
+      const sliderDispText = document.getElementById("sliderDispText");
+      const dispSlider = document.getElementById("dispSlider");
+      const chkNoReturn = document.getElementById("chkNoReturn");
+      const jumpInput = document.getElementById("jumpInput");
+      const btnJump = document.getElementById("btnJump");
+      const jumpHint = document.getElementById("jumpHint");
+      const rotSlider = document.getElementById("rotSlider");
+      const rotAngleText = document.getElementById("rotAngleText");
+
+      const calcX = document.getElementById("calcX");
+      const calcTeeth = document.getElementById("calcTeeth");
+      const calc20T = document.getElementById("calc20T");
+      const calc12T = document.getElementById("calc12T");
+      const toast = document.getElementById("toast");
+
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      function el(tag, attrs = {}) {
+        const node = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          node.setAttribute(k, v);
+        }
+        return node;
+      }
+
+      // ===== 建立靜態 SVG 幾何 =====
+      function buildKnurlLines() {
+        const dustKnurl = document.getElementById("dustCapKnurlLines");
+        for (let x = 287; x <= 313; x += 3.2) {
+          dustKnurl.appendChild(el("line", { x1: x, y1: 58, x2: x, y2: 104 }));
+        }
+        const tipKnurl = document.getElementById("contactKnurlLines");
+        for (let x = 289.5; x <= 310.5; x += 3) {
+          tipKnurl.appendChild(el("line", { x1: x, y1: 1, x2: x, y2: 12 }));
+        }
+        const bezelKnurl = document.getElementById("bezelKnurlGroup");
+        for (let i = 0; i < 96; i++) {
+          const deg = (i * 360) / 96;
+          bezelKnurl.appendChild(el("rect", {
+            x: 298.6,
+            y: 133,
+            width: 2.8,
+            height: 7,
+            rx: 0.8,
+            fill: i % 2 === 0 ? "#475569" : "#1e293b",
+            transform: `rotate(${deg} 300 290)`
+          }));
+        }
+      }
+
+      function buildMainTicks() {
+        const g = document.getElementById("mainTicksGroup");
+        const cx = 300, cy = 290;
+        for (let i = 0; i < 100; i++) {
+          const deg = i * 3.6;
+          const rad = ((deg - 90) * Math.PI) / 180;
+          const isMajor = i % 10 === 0;
+          const isMid = i % 5 === 0 && !isMajor;
+          const rOuter = 132;
+          const rInner = isMajor ? 116 : isMid ? 121 : 124.5;
+          g.appendChild(el("line", {
+            x1: cx + rOuter * Math.cos(rad),
+            y1: cy + rOuter * Math.sin(rad),
+            x2: cx + rInner * Math.cos(rad),
+            y2: cy + rInner * Math.sin(rad),
+            stroke: isMajor ? "#0f172a" : "#334155",
+            "stroke-width": isMajor ? 2.2 : isMid ? 1.5 : 1.0
+          }));
+          if (isMajor) {
+            const rText = 102;
+            const t = el("text", {
+              x: cx + rText * Math.cos(rad),
+              y: cy + rText * Math.sin(rad) + 5.5,
+              "text-anchor": "middle",
+              "font-size": "15",
+              "font-weight": "800",
+              fill: "#0f172a"
+            });
+            t.textContent = String(i);
+            g.appendChild(t);
+          }
+        }
+      }
+
+      // 逆時鐘 0–9 轉數計數器（小錶）
+      function buildSubDial() {
+        const g = document.getElementById("subDialTicksGroup");
+        for (let i = 0; i < 10; i++) {
+          // 逆時鐘排列：i * (-36°)
+          const deg = -i * 36;
+          const rad = ((deg - 90) * Math.PI) / 180;
+          g.appendChild(el("line", {
+            x1: 27.5 * Math.cos(rad),
+            y1: 27.5 * Math.sin(rad),
+            x2: 23.2 * Math.cos(rad),
+            y2: 23.2 * Math.sin(rad),
+            stroke: "#334155",
+            "stroke-width": 1.2
+          }));
+          const t = el("text", {
+            x: 17.5 * Math.cos(rad),
+            y: 17.5 * Math.sin(rad) + 3.2,
+            "text-anchor": "middle",
+            "font-size": "8.8",
+            "font-weight": "800",
+            fill: "#0f172a"
+          });
+          t.textContent = String(i);
+          g.appendChild(t);
+        }
+      }
+
+      // 建立齒輪 SVG 路徑
+      function createGearPath(cx, cy, teeth, outerR, innerR, holeR) {
+        const step = (Math.PI * 2) / teeth;
+        let d = "";
+        for (let i = 0; i < teeth; i++) {
+          const a0 = i * step;
+          const a1 = a0 + step * 0.22;
+          const a2 = a0 + step * 0.45;
+          const a3 = a0 + step * 0.72;
+          const p0 = [cx + innerR * Math.cos(a0), cy + innerR * Math.sin(a0)];
+          const p1 = [cx + outerR * Math.cos(a1), cy + outerR * Math.sin(a1)];
+          const p2 = [cx + outerR * Math.cos(a2), cy + outerR * Math.sin(a2)];
+          const p3 = [cx + innerR * Math.cos(a3), cy + innerR * Math.sin(a3)];
+          d += (i === 0 ? `M ${p0[0]} ${p0[1]}` : ` L ${p0[0]} ${p0[1]}`) +
+               ` L ${p1[0]} ${p1[1]} L ${p2[0]} ${p2[1]} L ${p3[0]} ${p3[1]}`;
+        }
+        d += " Z";
+        return d;
+      }
+
+      function buildInternalGears() {
+        // 齒條齒痕
+        const rackG = document.getElementById("rackTeethGroup");
+        for (let y = 195; y <= 390; y += 5.2) {
+          rackG.appendChild(el("polygon", {
+            points: `309,${y} 314.5,${y + 1.4} 314.5,${y + 3.4} 309,${y + 4.8}`
+          }));
+        }
+
+        // 大齒輪 120T（以視覺友善的 48 齒輪廓代表 120T，黃銅色）
+        const g120 = document.getElementById("largeGear120Shape");
+        g120.appendChild(el("path", {
+          d: createGearPath(342, 290, 48, 44, 39.5, 10),
+          fill: "#eab308",
+          stroke: "#854d0e",
+          "stroke-width": 1.1
+        }));
+        g120.appendChild(el("circle", { cx: 342, cy: 290, r: 32, fill: "none", stroke: "#a16207", "stroke-width": 3, "stroke-dasharray": "18 14" }));
+
+        // 第1小齒輪 20T（粉紅強調色）
+        const p20 = document.getElementById("firstPinion20Shape");
+        p20.appendChild(el("path", {
+          d: createGearPath(342, 290, 20, 21, 16.5, 5),
+          fill: "#f472b6",
+          stroke: "#9d174d",
+          "stroke-width": 1.1
+        }));
+        p20.appendChild(el("circle", { cx: 342, cy: 290, r: 6, fill: "#334155", stroke: "#ffffff", "stroke-width": 1 }));
+
+        // 中心小齒輪 12T（鋼灰色）
+        const p12 = document.getElementById("centerPinion12Shape");
+        p12.appendChild(el("path", {
+          d: createGearPath(300, 290, 12, 13.5, 9.8, 3.5),
+          fill: "#94a3b8",
+          stroke: "#1e293b",
+          "stroke-width": 1.1
+        }));
+        p12.appendChild(el("circle", { cx: 300, cy: 290, r: 4.5, fill: "#1e293b" }));
+
+        // 螺線彈簧 / 游絲
+        let sp = "";
+        const turns = 4.2;
+        const pts = 110;
+        for (let i = 0; i <= pts; i++) {
+          const t = i / pts;
+          const a = t * turns * Math.PI * 2;
+          const r = 8 + t * 23;
+          const x = 300 + r * Math.cos(a);
+          const y = 290 + r * Math.sin(a);
+          sp += (i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`);
+        }
+        document.getElementById("hairspringPath").setAttribute("d", sp);
+      }
+
+      // 動態計算回復拉簧鋸齒路徑
+      function updateReturnSpring(dy) {
+        const x1 = 291, y1 = 296 + dy;
+        const x2 = 268, y2 = 378;
+        const dx = x2 - x1;
+        const distY = y2 - y1;
+        const len = Math.hypot(dx, distY);
+        const ux = dx / len, uy = distY / len;
+        const nx = -uy, ny = ux;
+        const coils = 12;
+        const amp = 4.2;
+        let d = `M ${x1} ${y1}`;
+        for (let i = 1; i < coils * 2; i++) {
+          const frac = i / (coils * 2);
+          const side = i % 2 === 0 ? -amp : amp;
+          const px = x1 + dx * frac + nx * side;
+          const py = y1 + distY * frac + ny * side;
+          d += ` L ${px} ${py}`;
+        }
+        d += ` L ${x2} ${y2}`;
+        returnSpringPath.setAttribute("d", d);
+      }
+
+      // ===== 畫面更新 =====
+      function render() {
+        const dy = -displacement * PX_PER_MM; // 推入時測桿向上移動
+        movingSpindleGroup.setAttribute("transform", `translate(0, ${dy})`);
+        internalRackGroup.setAttribute("transform", `translate(0, ${dy})`);
+        updateReturnSpring(dy);
+
+        // 齒輪角度與指針連動
+        const angle20T = -displacement * 36;  // 逆時鐘 36°/mm
+        const angle12T = displacement * 360;  // 順時鐘 360°/mm
+
+        firstPinion20Group.setAttribute("transform", `rotate(${angle20T} 342 290)`);
+        largeGear120Group.setAttribute("transform", `rotate(${angle20T} 342 290)`);
+        centerPinion12Group.setAttribute("transform", `rotate(${angle12T} 300 290)`);
+        mainPointerGroup.setAttribute("transform", `rotate(${angle12T} 300 290)`);
+        subPointerGroup.setAttribute("transform", `rotate(${angle20T})`);
+        hairspringGroup.setAttribute("transform", `rotate(${angle12T * 0.15} 300 290)`);
+
+        // 外圈旋轉與整個量表旋轉
+        bezelRotateGroup.setAttribute("transform", `rotate(${bezelAngle} 300 290)`);
+        indicatorRoot.setAttribute("transform", `rotate(${indicatorRot} 300 290)`);
+
+        // 數位讀數
+        readoutDisp.textContent = displacement.toFixed(2);
+        sliderDispText.textContent = `${displacement.toFixed(2)} mm`;
+        dispSlider.value = displacement.toFixed(2);
+
+        // 對準錶圈的相對讀數（0.00–0.99 循環）
+        let relDeg = ((angle12T - bezelAngle) % 360 + 360) % 360;
+        const bezelMm = relDeg / 360;
+        readoutBezel.textContent = (bezelMm >= 0.995 ? 0 : bezelMm).toFixed(2);
+
+        // 即時齒輪計算卡片
+        const teethPassed = displacement / 0.5;
+        const turns20T = displacement / 10;
+        const turns12T = displacement;
+        calcX.textContent = `${displacement.toFixed(2)} mm`;
+        calcTeeth.textContent = `${teethPassed.toFixed(2)} 齒`;
+        calc20T.textContent = `${Math.abs(angle20T).toFixed(1)}° (${turns20T.toFixed(2)} 圈)`;
+        calc12T.textContent = `${angle12T.toFixed(1)}° (${turns12T.toFixed(2)} 圈)`;
+      }
+
+      function setDisplacement(val) {
+        displacement = Math.max(0, Math.min(MAX_DISP, Number(val) || 0));
+        render();
+      }
+
+      function animateTo(target, duration = 380) {
+        if (animFrameId) cancelAnimationFrame(animFrameId);
+        const start = displacement;
+        const diff = target - start;
+        if (Math.abs(diff) < 0.001) {
+          setDisplacement(target);
+          return;
+        }
+        const t0 = performance.now();
+        function step(now) {
+          const p = Math.min(1, (now - t0) / duration);
+          // easeOutCubic
+          const ease = 1 - Math.pow(1 - p, 3);
+          setDisplacement(start + diff * ease);
+          if (p < 1) {
+            animFrameId = requestAnimationFrame(step);
+          } else {
+            animFrameId = null;
+          }
+        }
+        animFrameId = requestAnimationFrame(step);
+      }
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+      }
+
+      // ===== 鎖緊旋鈕切換 =====
+      function updateLockUI() {
+        if (isBezelUnlocked) {
+          lockKnobHead.setAttribute("filter", "url(#knobGlowGreen)");
+          knobStatusDot.setAttribute("fill", "#10b981");
+          calloutKnobState.textContent = "已鬆開（可旋轉錶圈）";
+          calloutKnobState.setAttribute("fill", "#059669");
+          btnKnobPanel.textContent = "錶蓋：已鬆開";
+          btnKnobPanel.className = "btn btn-sm btn-ok";
+        } else {
+          lockKnobHead.setAttribute("filter", "url(#knobGlowRed)");
+          knobStatusDot.setAttribute("fill", "#ef4444");
+          calloutKnobState.textContent = "已鎖緊（點擊鬆開）";
+          calloutKnobState.setAttribute("fill", "#dc2626");
+          btnKnobPanel.textContent = "錶蓋：已鎖緊";
+          btnKnobPanel.className = "btn btn-sm btn-warn";
+        }
+      }
+
+      function toggleLock() {
+        isBezelUnlocked = !isBezelUnlocked;
+        updateLockUI();
+      }
+
+      lockKnobGroup.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleLock();
+      });
+      btnKnobPanel.addEventListener("click", toggleLock);
+
+      // ===== 模式切換與部位標註 =====
+      function updateModeUI() {
+        if (isInternalMode) {
+          btnModeInternal.classList.add("btn-primary");
+          btnModeExterior.classList.remove("btn-primary");
+          internalLayer.style.display = "block";
+          dialFaceBg.setAttribute("fill-opacity", "0.22");
+          dialFaceStatic.style.opacity = "0.28";
+          rearLugGroup.setAttribute("opacity", "1");
+        } else {
+          btnModeExterior.classList.add("btn-primary");
+          btnModeInternal.classList.remove("btn-primary");
+          internalLayer.style.display = "none";
+          dialFaceBg.setAttribute("fill-opacity", "1");
+          dialFaceStatic.style.opacity = "1";
+          rearLugGroup.setAttribute("opacity", "0.22");
+        }
+        updateCalloutsVisibility();
+      }
+
+      function updateCalloutsVisibility() {
+        if (!showLabels) {
+          calloutsExterior.style.display = "none";
+          calloutsInternal.style.display = "none";
+          btnToggleLabels.textContent = "顯示部位標註";
+          btnToggleLabels.className = "btn";
+        } else {
+          calloutsExterior.style.display = isInternalMode ? "none" : "block";
+          calloutsInternal.style.display = isInternalMode ? "block" : "none";
+          btnToggleLabels.textContent = "隱藏部位標註";
+          btnToggleLabels.className = "btn btn-ok";
+        }
+      }
+
+      btnModeExterior.addEventListener("click", () => { isInternalMode = false; updateModeUI(); });
+      btnModeInternal.addEventListener("click", () => { isInternalMode = true; updateModeUI(); });
+      btnToggleLabels.addEventListener("click", () => { showLabels = !showLabels; updateCalloutsVisibility(); });
+
+      // ===== 座標轉換工具（滑鼠/觸控 → SVG 座標） =====
+      function clientToSvg(clientX, clientY) {
+        const pt = svg.createSVGPoint();
+        pt.x = clientX;
+        pt.y = clientY;
+        const ctm = svg.getScreenCTM();
+        return ctm ? pt.matrixTransform(ctm.inverse()) : { x: 0, y: 0 };
+      }
+
+      // ===== 拖曳滾花錐形測頭（支援整個量表旋轉座標投影） =====
+      let draggingSpindle = false;
+      let startSvgPt = null;
+      let startDisp = 0;
+
+      function startSpindleDrag(e) {
+        e.preventDefault();
+        if (animFrameId) cancelAnimationFrame(animFrameId);
+        const touch = e.touches ? e.touches[0] : e;
+        draggingSpindle = true;
+        startSvgPt = clientToSvg(touch.clientX, touch.clientY);
+        startDisp = displacement;
+      }
+
+      movingSpindleGroup.addEventListener("mousedown", startSpindleDrag);
+      movingSpindleGroup.addEventListener("touchstart", startSpindleDrag, { passive: false });
+
+      // ===== 拖曳滾花錶圈旋轉 =====
+      let draggingBezel = false;
+      let startBezelPointerAngle = 0;
+      let startBezelAngle = 0;
+
+      function getAngleFromCenter(pt) {
+        return (Math.atan2(pt.y - 290, pt.x - 300) * 180) / Math.PI;
+      }
+
+      function startBezelDrag(e) {
+        e.preventDefault();
+        if (!isBezelUnlocked) {
+          showToast("錶蓋已鎖緊！請先點擊右上角旋鈕鬆開。");
+          bezelRotateGroup.classList.remove("bezel-shake");
+          void bezelRotateGroup.offsetWidth;
+          bezelRotateGroup.classList.add("bezel-shake");
+          return;
+        }
+        const touch = e.touches ? e.touches[0] : e;
+        const pt = clientToSvg(touch.clientX, touch.clientY);
+        draggingBezel = true;
+        startBezelPointerAngle = getAngleFromCenter(pt);
+        startBezelAngle = bezelAngle;
+      }
+
+      bezelRotateGroup.addEventListener("mousedown", startBezelDrag);
+      bezelRotateGroup.addEventListener("touchstart", startBezelDrag, { passive: false });
+
+      function onPointerMove(e) {
+        if (!draggingSpindle && !draggingBezel) return;
+        const touch = e.touches ? e.touches[0] : e;
+        const pt = clientToSvg(touch.clientX, touch.clientY);
+
+        if (draggingSpindle) {
+          const dx = pt.x - startSvgPt.x;
+          const dy = pt.y - startSvgPt.y;
+          // 沿著量表旋轉後的負 Y 軸方向投影（推入測桿為正位移）
+          const rad = (indicatorRot * Math.PI) / 180;
+          const projUp = dx * Math.sin(rad) - dy * Math.cos(rad);
+          setDisplacement(startDisp + projUp / PX_PER_MM);
+        } else if (draggingBezel) {
+          const curAngle = getAngleFromCenter(pt);
+          bezelAngle = startBezelAngle + (curAngle - startBezelPointerAngle);
+          render();
+        }
+      }
+
+      function onPointerEnd() {
+        if (draggingSpindle) {
+          draggingSpindle = false;
+          if (springReturn) animateTo(0, 340);
+        }
+        draggingBezel = false;
+      }
+
+      window.addEventListener("mousemove", onPointerMove);
+      window.addEventListener("touchmove", onPointerMove, { passive: false });
+      window.addEventListener("mouseup", onPointerEnd);
+      window.addEventListener("touchend", onPointerEnd);
+
+      // ===== 右側控制面板事件 =====
+      dispSlider.addEventListener("input", () => {
+        if (animFrameId) cancelAnimationFrame(animFrameId);
+        setDisplacement(parseFloat(dispSlider.value));
+      });
+      dispSlider.addEventListener("change", () => {
+        if (springReturn) animateTo(0, 340);
+      });
+
+      document.querySelectorAll("[data-step]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const step = parseFloat(btn.getAttribute("data-step"));
+          setDisplacement(displacement + step);
+          if (springReturn) {
+            setTimeout(() => { if (springReturn && !draggingSpindle) animateTo(0, 340); }, 260);
+          }
+        });
+      });
+
+      chkNoReturn.addEventListener("change", () => {
+        springReturn = !chkNoReturn.checked;
+        jumpInput.disabled = springReturn;
+        btnJump.disabled = springReturn;
+        if (springReturn) {
+          jumpHint.textContent = "目前為預設「會回彈」模式：放開測頭或滑桿會自動彈回 0.00 mm。開啟上方開關即可輸入數值跳轉。";
+          animateTo(0, 320);
+        } else {
+          jumpHint.textContent = "已開啟「測桿不回彈」：測桿將保持在指定位置，可輸入 0.00–10.00 mm 直接跳轉。";
+        }
+      });
+
+      function performJump() {
+        if (springReturn) return;
+        const val = parseFloat(jumpInput.value);
+        if (Number.isNaN(val)) {
+          showToast("請輸入 0.00 至 10.00 之間的數值");
+          return;
+        }
+        const clamped = Math.max(0, Math.min(MAX_DISP, val));
+        jumpInput.value = clamped.toFixed(2);
+        animateTo(clamped, 420);
+      }
+
+      btnJump.addEventListener("click", performJump);
+      jumpInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") performJump();
+      });
+
+      // 整個量表方向旋轉
+      rotSlider.addEventListener("input", () => {
+        indicatorRot = parseFloat(rotSlider.value) || 0;
+        rotAngleText.textContent = `${indicatorRot}°`;
+        render();
+      });
+
+      document.querySelectorAll("[data-rot]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          indicatorRot = parseFloat(btn.getAttribute("data-rot")) || 0;
+          rotSlider.value = String(indicatorRot);
+          rotAngleText.textContent = `${indicatorRot}°`;
+          render();
+        });
+      });
+
+      // ===== 初始化 =====
+      buildKnurlLines();
+      buildMainTicks();
+      buildSubDial();
+      buildInternalGears();
+      updateLockUI();
+      updateModeUI();
+      render();
+    })();
+  </script>
+</body>
+</html>
