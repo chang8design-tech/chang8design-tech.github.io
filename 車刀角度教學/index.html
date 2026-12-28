@@ -93,8 +93,8 @@ const TOOLS={
   params:[
    {id:'front',name:'前隙角',def:8,min:0,max:15,step:1,view:'front',faces:['ins-front','b1-front'],
     desc:'從<b>前視圖</b>看，刀尖前端面與<b>垂直基準線</b>的夾角。讓刀具前端面離開槽底，避免摩擦。角度太大，刀尖下方材料變少，刀尖容易崩。'},
-   {id:'back',name:'後斜角',def:8,min:0,max:20,step:1,view:'front',faces:['ins-top','b2-top'],
-    desc:'從<b>前視圖</b>看，刀面（上面）與<b>水平基準線</b>的夾角。刀面向後傾斜，切屑較容易流出、切削較輕快；太大時刀刃變薄，容易崩裂。'},
+   {id:'back',name:'後斜角',def:8,min:-5,max:20,step:1,view:'front',faces:['ins-top','b2-top'],
+    desc:'從<b>前視圖</b>看，刀面（上面）與<b>水平基準線</b>的夾角。刀面向後傾斜，切屑較容易流出、切削較輕快；太大時刀刃變薄，容易崩裂。<br><b>負值</b>：刀面往後反而升高，刀刃較厚較強，但切削阻力較大。'},
    {id:'kL',name:'左切邊角',def:2,min:0,max:5,step:.5,view:'top',faces:['ins-left','b1-left','b2-left'],small:true,
     desc:'從<b>上視圖</b>看，刀刃左側由刀尖往刀柄方向逐漸變窄的角度。刀身比刀尖窄，切槽時刀身左側不會磨擦槽壁。'},
    {id:'kR',name:'右切邊角',def:2,min:0,max:5,step:.5,view:'top',faces:['ins-right','b1-right','b2-right'],small:true,
@@ -163,8 +163,8 @@ const TOOLS={
   source:'原圖標示：刀端角（前切邊角）12°、側切邊角 0°、後斜角 0°、前間隙角 7°、邊斜角 8°、邊間隙角 8°。',
   colors:{ins:[205,210,214],b1:[112,118,126],b2:[112,118,126],shank:[86,152,205]},
   params:[
-   {id:'E',name:'刀端角',full:'刀端角（前切邊角）',def:12,min:0,max:30,step:1,view:'top',faces:['ins-x0','b1-x0'],
-    desc:'又叫<b>前切邊角</b>。從<b>上視圖</b>看，端切削刃與<b>垂直基準線</b>（和刀柄垂直）的夾角。讓端切削刃離開已車好的表面，避免摩擦；角度太大，刀尖變尖、強度變弱。'},
+   {id:'E',name:'刀端角',full:'刀端角（前切邊角）',def:12,min:-5,max:30,step:1,view:'top',faces:['ins-x0','b1-x0'],
+    desc:'又叫<b>前切邊角</b>。從<b>上視圖</b>看，端切削刃與<b>垂直基準線</b>（和刀柄垂直）的夾角。讓端切削刃離開已車好的表面，避免摩擦；角度太大，刀尖變尖、強度變弱。<br><b>負值</b>：端切削刃的另一端比刀尖更往前，會先碰到工件，容易刮傷已車好的表面。'},
    {id:'S',name:'側切邊角',def:0,min:-5,max:20,step:1,view:'top',faces:['ins-y0','b1-y0','b2-y0'],
     desc:'從<b>上視圖</b>看，側切削刃與<b>水平基準線</b>（刀柄方向）的夾角，原圖為 0°。加大時刀尖往內縮，切屑變薄變寬，但工件較容易被推開而振動；負值時刀尖往外凸出。'},
    {id:'NR',name:'刀鼻半徑',unit:' mm',def:0,min:0,max:.4,step:.1,view:'top',faces:['ins-nose','b1-nose'],src:'原圖未標',
@@ -257,8 +257,8 @@ const TOOLS={
   params:[
    {id:'E',name:'切邊角',def:10,min:0,max:30,step:1,view:'top',faces:['ins-end','b1-end'],src:'原圖未標',
     desc:'從<b>上視圖</b>看，刀尖端切削刃與<b>垂直基準線</b>的夾角。這條刃負責主要切削；角度加大，切屑變薄、刃口較耐用，但車階級孔時孔底的角落就車不成直角。'},
-   {id:'K',name:'刀端角',def:10,min:0,max:25,step:1,view:'top',faces:['ins-side','b1-side','b2-side'],src:'原圖未標',
-    desc:'從<b>上視圖</b>看，刀頭側邊與<b>水平基準線</b>（刀桿方向）的夾角。讓刀頭側邊離開已車好的孔壁，避免摩擦。'},
+   {id:'K',name:'刀端角',def:10,min:-5,max:25,step:1,view:'top',faces:['ins-side','b1-side','b2-side'],src:'原圖未標',
+    desc:'從<b>上視圖</b>看，刀頭側邊與<b>水平基準線</b>（刀桿方向）的夾角。讓刀頭側邊離開已車好的孔壁，避免摩擦。<br><b>負值</b>：刀頭側邊比刀尖更往外，會碰到孔壁（看左側視圖的警告）。'},
    {id:'NR',name:'刀鼻半徑',unit:' mm',def:.3,min:0,max:2,step:.1,view:'top',faces:['ins-nose','b1-nose'],
     desc:'從<b>上視圖</b>看，刀尖圓弧的半徑。原圖：<b>內孔精車刀 R0.3</b>、內孔粗車刀 R0.6。精車吃刀淺，刀鼻小一點切削力小、比較不會振動；粗車用大刀鼻，刀尖較強。'},
    {id:'A',name:'邊斜角',def:6,min:-5,max:15,step:1,view:'front',faces:['ins-top'],src:'原圖未標',
@@ -343,7 +343,7 @@ const TOOLS={
    m.head.forEach(pc=>pc.verts.forEach(v=>{const e=Math.hypot(v.p[1]-C[1],v.p[2]-C[2])-m.Rb;if(e>.03&&e>worst){worst=e;hit=v.p}}));
    const c=map(C);let g=`<text x="${f1(c[0])}" y="${f1(c[1]-m.Rb*s-(compact?3:5))}" text-anchor="middle" font-size="${fs*.85}" fill="#c9d1d7">孔壁</text>`;
    if(hit){const h=map(hit);g+=`<circle cx="${f1(h[0])}" cy="${f1(h[1])}" r="${compact?7:11}" fill="none" stroke="#ff5a5a" stroke-width="2.5"/>`+
-    `<text x="${f1(box.x+10)}" y="${f1(box.y+(compact?18:26))}" font-size="${compact?11.5:fs}" font-weight="700" fill="#ff7a7a">${hit[2]<C[2]?'刀身碰到孔壁！'+param('F').name+'太小':'刀片上緣碰到孔壁！'+param('F').name+'太大'}</text>`;}
+    `<text x="${f1(box.x+10)}" y="${f1(box.y+(compact?18:26))}" font-size="${compact?11.5:fs}" font-weight="700" fill="#ff7a7a">${state.vals.K<0?'碰到孔壁！刀端角是負值':hit[2]<C[2]?'刀身碰到孔壁！'+param('F').name+'太小':'刀片上緣碰到孔壁！'+param('F').name+'太大'}</text>`;}
    return g;
   },
   quiz:[
@@ -364,8 +364,8 @@ const TOOLS={
   params:[
    {id:'A',name:'切削角',def:60,min:50,max:70,step:.5,view:'top',faces:['ins-flankL','ins-flankR','b1-flankL','b1-flankR'],
     desc:v=>`從<b>上視圖</b>看，刀尖兩條切削刃的夾角，就是車出來的<b>牙形角</b>（公制、統一螺紋為 60°）。<b>切邊角</b>是它的一半（${v.A/2}°），兩邊要對稱，牙形才不會歪。<br>刀面有後斜角時，刀面上實際要磨的角度約 <b style="color:#ffd27d">${f1(trueAngle(v))}°</b>，比 ${v.A}° 小一點；後斜角越大差越多（原圖：後斜角大於 12° 時切削角略小於 60°）。`},
-   {id:'BR',name:'後斜角',def:10,min:0,max:20,step:1,view:'front',faces:['ins-top'],
-    desc:v=>`從<b>前視圖</b>看，刀面與<b>水平基準線</b>的夾角。刀面往後傾斜，切削較輕快；但刀面傾斜後，投影到工件上的牙形角會變大，所以刀面上的切削角要磨小一點（目前約 <b style="color:#ffd27d">${f1(trueAngle(v))}°</b>）。${v.BR>12?'<br><b style="color:#ffd27d">後斜角已大於 12°：依原圖，切削角要略小於 60°。</b>':''}`},
+   {id:'BR',name:'後斜角',def:10,min:-5,max:20,step:1,view:'front',faces:['ins-top'],
+    desc:v=>`從<b>前視圖</b>看，刀面與<b>水平基準線</b>的夾角。刀面往後傾斜，切削較輕快；但刀面傾斜後，投影到工件上的牙形角會變大，所以刀面上的切削角要磨小一點（目前約 <b style="color:#ffd27d">${f1(trueAngle(v))}°</b>）。${v.BR>12?'<br><b style="color:#ffd27d">後斜角已大於 12°：依原圖，切削角要略小於 60°。</b>':v.BR<0?'<br><b style="color:#ffd27d">負後斜角</b>：刀面往後反而升高，刀尖較強，但切削阻力較大。':''}`},
    {id:'F',name:'前隙角',def:10,min:0,max:20,step:.5,view:'front',faces:['ins-flankL','ins-flankR','b1-flankL','b1-flankR'],
     desc:v=>`從<b>前視圖</b>看，刀尖下方稜線與<b>垂直基準線</b>的夾角。讓刀尖下方離開工件，避免摩擦；太大刀尖容易崩。<br>刀尖是尖的 V 形，前隙角和邊隙角會<b>互相連動</b>：前隙角 ${v.F}° → 邊隙角 ${v.C}°。`},
    {id:'C',name:'邊隙角',def:6,min:0,max:12,step:.5,view:'end',faces:['ins-flankL','ins-flankR','b1-flankL','b1-flankR'],
@@ -394,7 +394,7 @@ const TOOLS={
     x2:{n:[1,0,0],d:x2,name:'back'},zH:{n:[0,0,1],d:H,name:'top'},
     shL:{n:[0,1,0],d:hw,name:'sideL'},shR:{n:[0,-1,0],d:hw,name:'sideR'},chamf:{n:[-1,1,0],d:yc+hh-Lh,name:'chamf'}};
    const head=[Pl.fL,Pl.fR,Pl.sL,Pl.sR,Pl.bot],P={};
-   const ins=convex(P,'A','ins',[Pl.top,Pl.ib,Pl.xLi,...head],['ib','back','bot']);
+   const ins=convex(P,'A','ins',[Pl.top,Pl.ib,Pl.xLi,...head],a.BR<0?['ib','bot']:['ib','back','bot']);   // 負後斜角時刀片尾端比刀頭高，要畫尾端面
    const b1=convex(P,'B','b1',[Pl.ibB,Pl.xLi,...head],['ib','back']);
    const b2=convex(P,'C','b2',[Pl.zH,Pl.xLi_,Pl.xLh,...head],['back']);
    const sh=convex(P,'D','shank',[Pl.xLh_,Pl.x2,Pl.shL,Pl.shR,Pl.bot,Pl.zH,Pl.chamf],[]);
@@ -437,8 +437,8 @@ const TOOLS={
   source:'原圖標示：刀端角 12°、切邊角 1°、刀鼻半徑 1 mm、後斜角 1°、前隙角 8°、邊斜角 10°、邊隙角 8°、斷屑槽寬度 3 mm、深度 0.8 mm。',
   colors:{insA:[222,178,198],insB:[222,178,198],b1:[120,126,134],b2:[120,126,134],shank:[150,156,162]},
   params:[
-   {id:'E',name:'刀端角',def:12,min:0,max:30,step:1,view:'top',faces:['insA-end','insB-end','b1-end'],
-    desc:'從<b>上視圖</b>看，端切削刃與<b>垂直基準線</b>的夾角。讓端切削刃離開已車好的表面，避免摩擦；太大刀尖變尖、強度變弱。'},
+   {id:'E',name:'刀端角',def:12,min:-5,max:30,step:1,view:'top',faces:['insA-end','insB-end','b1-end'],
+    desc:'從<b>上視圖</b>看，端切削刃與<b>垂直基準線</b>的夾角。讓端切削刃離開已車好的表面，避免摩擦；太大刀尖變尖、強度變弱。<br><b>負值</b>：端切削刃的另一端比刀尖更往前，會先碰到工件，容易刮傷已車好的表面。'},
    {id:'S',name:'切邊角',def:1,min:0,max:20,step:1,view:'top',faces:['insA-side','b1-side','b2-side'],
     desc:'從<b>上視圖</b>看，側切削刃與<b>水平基準線</b>（刀柄方向）的夾角，原圖只有 1°。加大時切屑變薄變寬，但工件較容易被推開而振動。'},
    {id:'NR',name:'刀鼻半徑',unit:' mm',def:1,min:0,max:3,step:.2,view:'top',faces:['insA-nose','b1-nose'],
@@ -540,8 +540,8 @@ const TOOLS={
   params:[
    {id:'E',name:'切邊角',def:3,min:0,max:20,step:1,view:'top',faces:['insA-end','insB-end','b1-end'],
     desc:'從<b>上視圖</b>看，刀尖端切削刃（主切削刃）與<b>垂直基準線</b>的夾角，原圖 3°。'},
-   {id:'K',name:'刀端角',def:10,min:0,max:25,step:1,view:'top',faces:['insA-side','insB-side','b1-side','b2-side'],
-    desc:'從<b>上視圖</b>看，刀頭側邊與<b>水平基準線</b>（刀桿方向）的夾角，原圖 10°。讓刀頭側邊離開已車好的孔壁，避免摩擦。'},
+   {id:'K',name:'刀端角',def:10,min:-5,max:25,step:1,view:'top',faces:['insA-side','insB-side','b1-side','b2-side'],
+    desc:'從<b>上視圖</b>看，刀頭側邊與<b>水平基準線</b>（刀桿方向）的夾角，原圖 10°。讓刀頭側邊離開已車好的孔壁，避免摩擦。<br><b>負值</b>：刀頭側邊比刀尖更往外，會碰到孔壁（看左側視圖的警告）。'},
    {id:'NR',name:'刀鼻半徑',unit:' mm',def:.6,min:0,max:2,step:.1,view:'top',faces:['insA-nose','b1-nose'],
     desc:'從<b>上視圖</b>看，刀尖圓弧的半徑。原圖：<b>內孔粗車刀 R0.6</b>、內孔精車刀 R0.3。粗車吃刀深、進給大，刀鼻大一點刀尖較強；精車用小刀鼻，切削力小、不易振動。'},
    {id:'A',name:'邊斜角',def:3,min:-5,max:15,step:1,view:'front',faces:['insA-top'],
