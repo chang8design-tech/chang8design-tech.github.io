@@ -166,6 +166,7 @@ function sizeZoom(){const k=(zoom.clientWidth||ZW)*Math.min(devicePixelRatio||1,
 function drawZoom(){if(!zg)sizeZoom();const a=A();drawDrum(zg,ZW,ZH,{pos:wrap(view-vz),div:a.d,per:a.v,big:a.big,sense:a.sense,sp:ZS})}
 new ResizeObserver(()=>{sizeZoom();drawZoom()}).observe(zoom);
 /* ---- 螺桿與螺帽 ---- */
+const TOUCH=['#ff4438','#ffd27d','紅色']; // 貼住的顏色、沒貼住的文字顏色、名稱
 function drawNut(){const g=$('#nut');g.innerHTML='';const P=64,gp=S.BL*2.6,tw=P/2,tp=10;
  const table=Math.max(-55,Math.min(55,S.cnt*.5)),screw=((table+(S.gap-S.BL/2)*2.6)%P+P)%P; // 螺帽跟床台移動，太遠時畫面跟著走；screw＝螺桿牙的位置
  const c=el('clipPath',{id:'cn'},g);el('rect',{x:70,y:0,width:260,height:190},c);
@@ -175,9 +176,9 @@ function drawNut(){const g=$('#nut');g.innerHTML='';const P=64,gp=S.BL*2.6,tw=P/
  let s='M-80 150';for(let k=-2;k<8;k++){const x=screw+k*P;s+=`L${pt(x-tw/2-tp/2,96)}L${pt(x-tw/2+tp/2,64)}L${pt(x+tw/2-tp/2,64)}L${pt(x+tw/2+tp/2,96)}`}
  el('path',{d:s+'L480 96L480 150L-80 150Z',fill:'#8795a0',stroke:'#e6edf1','stroke-width':1.5},g);
  const side=S.BL?(S.gap>=S.BL?1:S.gap<=0?-1:0):S.last;
- if(side)for(let k=-2;k<8;k++){const x=screw+k*P+side*tw/2;if(x>table+76&&x<table+324)el('line',{x1:x-side*tp/2,y1:64,x2:x+side*tp/2,y2:93,stroke:'#5fd38a','stroke-width':5,'stroke-linecap':'round'},g)}
+ if(side)for(let k=-2;k<8;k++){const x=screw+k*P+side*tw/2;if(x>table+76&&x<table+324)el('line',{x1:x-side*tp/2,y1:64,x2:x+side*tp/2,y2:93,stroke:TOUCH[0],'stroke-width':5,'stroke-linecap':'round'},g)}
  el('text',{x:200+table,y:24,'text-anchor':'middle','font-size':15,fill:'#ffd9a0'},g,A().rack?'往復台這一側（一起動）':`螺帽（和${M.table}一起動）`);el('text',{x:200,y:136,'text-anchor':'middle','font-size':15,fill:'#10161b','font-weight':700},g,A().rack?'手輪這一側（齒輪帶動）':'螺桿（手輪帶動）');
- el('text',{x:200,y:176,'text-anchor':'middle','font-size':15,'font-weight':700,fill:side?'#5fd38a':'#ff8080'},g,side?`綠色牙面貼住，可以推動${M.table}`:`兩邊都沒貼住：手輪空轉，${M.table}不動`)}
+ el('text',{x:200,y:176,'text-anchor':'middle','font-size':15,'font-weight':700,fill:side?TOUCH[0]:TOUCH[1]},g,side?`${TOUCH[2]}牙面貼住，可以推動${M.table}`:`兩邊都沒貼住：手輪空轉，${M.table}不動`)}
 /* ---- 練習題 ---- */
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const TASK={go:{n:'① 單方向',make(){const t=rnd(8,60)*2.5;return{t,q:`${M.table}現在在 0。請讓${M.table}往＋（${A().plus}）移動到 <b>${mm(t)} mm</b>。`,h:`方向沒有換，間隙已經貼住：轉幾格，${M.table}就走幾格。`}}},
