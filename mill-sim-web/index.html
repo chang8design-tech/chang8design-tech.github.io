@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>銑床模擬機台 CMB-12 IV</title>
-<meta name="claude:search" content="3D 立式銑床模擬機台，以床式銑床 CMB-12 IV 為藍本，給高職機械實習課使用。學生可轉動 X、Y、Z 手輪（每格 0.02 mm），練習背隙、刻度歸零、主軸轉速旋鈕、套筒拉桿、鎖緊與虎鉗夾持。類似 milling machine simulator 的教學工具。">
+<title>銑床模擬機台</title>
+<meta name="claude:search" content="3D 立式銑床模擬機台，以床式銑床為藍本，給高職機械實習課使用。學生可轉動 X、Y、Z 手輪（每格 0.02 mm），練習背隙、刻度歸零、主軸轉速旋鈕、套筒拉桿、鎖緊與虎鉗夾持。類似 milling machine simulator 的教學工具。">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef1f4,#151a20);--panel:light-dark(#ffffff,#1e252e);--ink:light-dark(#1b2430,#e6ebf0);--mute:light-dark(#5d6b7a,#9aa8b6);--line:light-dark(#d5dbe2,#2f3944);--acc:#e8590c;--ok:#1f9d55;--bad:#d64545;--btn:light-dark(#f1f3f6,#28313c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -95,7 +95,7 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px;
 <body>
 <header>
  <span class="homebox" style="display:inline-flex;flex-direction:column;flex:none;font-size:12px;line-height:1.4;white-space:nowrap;margin-right:4px"><a href="https://chang8design-tech.github.io/" style="color:#ffd27d;font-weight:700;text-decoration:none">← 機械學習首頁</a><span style="opacity:.8">孝順老師製作 2026/12/15</span></span>
- <h1>銑床模擬機台 <small>CMB-12 IV　步驟 4 試用版</small></h1>
+ <h1>銑床模擬機台 <small>步驟 4 試用版</small></h1>
  <span class="grow"></span>
  <button data-view="all" class="on">全景</button>
  <button data-view="tool">刀尖</button>
@@ -312,9 +312,9 @@ box(0.78,0.11,0.8,mat.body,'床鞍（Y 軸前後）',saddle,0,0.055,-0.08);
 const table=new THREE.Group();saddle.add(table);
 box(1.575,0.08,0.425,mat.table,'工作台（1575 × 425 mm）',table,0,0.15,0);
 for(let i=0;i<4;i++)box(1.575,0.012,0.018,mat.slot,'T 形槽（寬 18 mm × 4 條）',table,0,0.185,-0.15+i*0.1);
-// 虎鉗 V690
+// 虎鉗
 const vise=new THREE.Group();vise.position.set(VISE_X,0.19,VISE_Z);vise.rotation.y=-Math.PI/2;table.add(vise); // 鉗口與 X 軸平行：固定鉗口在後、活動鉗口與把手朝操作者
-box(0.52,VISE_G,0.232,mat.blue,'虎鉗本體 V690',vise,0,VISE_G/2,0);
+box(0.52,VISE_G,0.232,mat.blue,'虎鉗本體',vise,0,VISE_G/2,0);
 box(0.035,VISE_F-VISE_G,0.151,mat.blue,'虎鉗固定鉗口',vise,-WORK.w/2-0.0175,VISE_G+(VISE_F-VISE_G)/2,0);
 const jaw=box(0.06,VISE_F-VISE_G,0.151,mat.blue,'虎鉗活動鉗口',vise,0,VISE_G+(VISE_F-VISE_G)/2,0);
 const crank=new THREE.Group();crank.position.set(0.275,0.045,0);vise.add(crank);
@@ -627,7 +627,7 @@ const PARTS=[
  {k:'saddle',n:'床鞍',re:/床鞍/,d:'在升降座上前後滑動，帶動工作台做 Y 軸移動。'},
  {k:'table',n:'工作台',re:/工作台（|X 手輪軸承座/,d:'1575 × 425 mm，放置虎鉗與工件，左右移動是 X 軸。'},
  {k:'tslot',n:'T 形槽',re:/T 形槽/,d:'寬 18 mm × 4 條，用 T 形螺栓固定虎鉗或壓板。'},
- {k:'vise',n:'虎鉗',re:/虎鉗|平行塊/,d:'V690 精密虎鉗，最大開口 228 mm，用來夾持工件。'},
+ {k:'vise',n:'虎鉗',re:/虎鉗|平行塊/,d:'精密虎鉗，最大開口 228 mm，用來夾持工件。'},
  {k:'work',n:'工件',re:/工件/,d:'要加工的材料，夾在虎鉗上，下方墊平行塊。'},
  {k:'xw',n:'X 手輪',re:/X 手輪/,d:'在工作台左端，轉動讓工作台左右移動，往右為正；一圈 5 mm。'},
  {k:'yw',n:'Y 手輪',re:/^Y 手輪/,d:'在升降座正面，轉動讓工作台前後移動，往機柱方向為正；一圈 5 mm。'},
